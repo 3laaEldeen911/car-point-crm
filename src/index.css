@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-ink font-ar text-white antialiased;
+  margin: 0;
+}
+
+/* Hexagon texture from the client's design */
+.bg-hex {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='96' viewBox='0 0 56 96'%3E%3Cg fill='none' stroke='%231a2b4a' stroke-width='1' stroke-opacity='0.55'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16z'/%3E%3Cpath d='M28 64v32M0 48l-28 16M56 48l28 16'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 96px;
+}
+
+/* Blue light streaks in the corners, as in the design */
+.streak {
+  position: absolute;
+  height: 2px;
+  filter: blur(0.5px);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0) 0%, rgba(59, 130, 246, 0.9) 50%, rgba(59, 130, 246, 0) 100%);
+}
+
+.streak-soft {
+  position: absolute;
+  filter: blur(38px);
+  background: radial-gradient(closest-side, rgba(37, 99, 235, 0.55), rgba(37, 99, 235, 0));
+}
+
+input[type='date'],
+input[type='time'] {
+  color-scheme: light;
+  min-width: 0;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
