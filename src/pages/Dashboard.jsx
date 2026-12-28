@@ -40,6 +40,17 @@ function StatChip({ active, label, count, dot, onClick }) {
   )
 }
 
+// Long mixed Arabic/Latin text clips badly under CSS ellipsis: the cut can land
+// inside a Latin run and the line reads backwards. Trim at a word boundary
+// first, in the text's own direction, and let CSS only be the safety net.
+function shorten(text, max = 20) {
+  const t = String(text || '').trim()
+  if (t.length <= max) return t
+  const cut = t.slice(0, max)
+  const space = cut.lastIndexOf(' ')
+  return (space > 8 ? cut.slice(0, space) : cut).trim() + '…'
+}
+
 function LeadRow({ lead, onOpen, busy, canDelete }) {
   const { t, lang } = usePrefs()
   const s = statusInfo(lead.status)
@@ -53,20 +64,17 @@ function LeadRow({ lead, onOpen, busy, canDelete }) {
         onClick={() => onOpen(lead)}
         className="flex min-w-0 flex-1 items-center gap-2 text-start"
       >
+        <span className={`h-8 w-1 shrink-0 rounded-full ${s.dot}`} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-bold leading-6 text-strong">{lead.name}</span>
+          <span className="block truncate text-[15px] font-bold leading-6 text-strong" dir="auto">{lead.name}</span>
           <span className="flex min-w-0 items-center gap-1 text-[11.5px] leading-5 text-muted">
-            {lead.car ? <span className="truncate" dir="auto">{lead.car}</span> : null}
+            {lead.car ? <span className="truncate" dir="auto">{shorten(lead.car)}</span> : null}
             {lead.car && when ? <span className="shrink-0">·</span> : null}
             {when ? <span className="shrink-0" dir="auto">{when}</span> : null}
             {!lead.car && !when ? <span className="truncate">{t('dash.noMeta')}</span> : null}
           </span>
         </span>
       </button>
-
-      <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${s.chip}`}>
-        {t('status.' + s.key)}
-      </span>
 
       <a
         href={tel || '#'}
@@ -94,7 +102,7 @@ function LeadSheet({ lead, onClose, onStatus, onSaveNote, onDelete, busy, canDel
       <div className="flex h-full w-full flex-col bg-panel sm:h-auto sm:max-h-[85vh] sm:max-w-md sm:rounded-3xl sm:border sm:border-line sm:shadow-2xl">
         <div className="flex items-start gap-2 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[17px] font-extrabold text-strong">{lead.name}</h2>
+            <h2 className="truncate text-[17px] font-extrabold text-strong" dir="auto">{lead.name}</h2>
             <p className="mt-0.5 text-[12px] text-muted">{timeAgo(lead.created_at, lang)}</p>
           </div>
           <span className={`shrink-0 rounded-lg border px-2 py-1 text-[11px] font-bold ${s.chip}`}>{t('status.' + s.key)}</span>
@@ -111,16 +119,16 @@ function LeadSheet({ lead, onClose, onStatus, onSaveNote, onDelete, busy, canDel
         <div className="flex-1 overflow-y-auto px-4 py-3">
           <dl className="space-y-2 text-[13px]">
             <div className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2">
-              <dt className="text-muted">{t('form.phone')}</dt>
+              <dt className="shrink-0 text-muted">{t('form.phone')}</dt>
               <dd dir="ltr" className="font-bold text-strong">{normalizePhone(lead.phone)}</dd>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2">
-              <dt className="text-muted">{t('form.car')}</dt>
-              <dd className="truncate text-end font-semibold text-strong">{lead.car || '—'}</dd>
+              <dt className="shrink-0 text-muted">{t('form.car')}</dt>
+              <dd className="min-w-0 text-end font-semibold leading-6 text-strong" dir="auto">{lead.car || '—'}</dd>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2">
-              <dt className="text-muted">{t('form.when')}</dt>
-              <dd className="font-semibold text-strong">{when || '—'}</dd>
+              <dt className="shrink-0 text-muted">{t('form.when')}</dt>
+              <dd className="min-w-0 text-end font-semibold leading-6 text-strong">{when || '—'}</dd>
             </div>
           </dl>
 
