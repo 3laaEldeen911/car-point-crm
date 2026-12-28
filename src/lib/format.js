@@ -106,3 +106,19 @@ export const STATUSES = [
 export function statusInfo(key) {
   return STATUSES.find((s) => s.key === key) || STATUSES[0]
 }
+
+// Compact appointment for a list row: day + short month + time, no year and no
+// weekday, so the whole line fits on a phone without an ellipsis.
+export function formatRowWhen(lead, lang = 'ar') {
+  const d = lead && lead.appointment_date
+  const t = lead && lead.appointment_time
+  if (!d && !t) return ''
+  let day = ''
+  if (d) {
+    const [y, m, dd] = String(d).split('-').map(Number)
+    if (y && m && dd) {
+      day = new Intl.DateTimeFormat(loc(lang), { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, dd))
+    }
+  }
+  return [day, formatTime(t, lang)].filter(Boolean).join(' · ')
+}

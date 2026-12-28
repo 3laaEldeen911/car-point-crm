@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listLeads, updateLead, deleteLead, isLive, signOut } from '../lib/db'
 import Team from './Team'
-import { STATUSES, statusInfo, telHref, whatsappHref, formatWhen, formatWhenShort, timeAgo, normalizePhone } from '../lib/format'
+import { STATUSES, statusInfo, telHref, whatsappHref, formatWhen, formatRowWhen, timeAgo, normalizePhone } from '../lib/format'
 import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
 import PrefsToggles from '../components/PrefsToggles'
@@ -43,9 +43,8 @@ function StatChip({ active, label, count, dot, onClick }) {
 function LeadRow({ lead, onOpen, busy, canDelete }) {
   const { t, lang } = usePrefs()
   const s = statusInfo(lead.status)
-  const when = formatWhenShort(lead, lang)
+  const when = formatRowWhen(lead, lang)
   const tel = telHref(lead.phone)
-  const meta = [lead.car, when].filter(Boolean).join(' · ')
 
   return (
     <div className="flex items-center gap-2 rounded-xl border border-line bg-panel py-2.5 pe-2 ps-3">
@@ -56,8 +55,11 @@ function LeadRow({ lead, onOpen, busy, canDelete }) {
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-bold leading-6 text-strong">{lead.name}</span>
-          <span className="block truncate text-[11.5px] leading-5 text-muted" dir="auto">
-            {meta || t('dash.noMeta')}
+          <span className="flex min-w-0 items-center gap-1 text-[11.5px] leading-5 text-muted">
+            {lead.car ? <span className="truncate" dir="auto">{lead.car}</span> : null}
+            {lead.car && when ? <span className="shrink-0">·</span> : null}
+            {when ? <span className="shrink-0" dir="auto">{when}</span> : null}
+            {!lead.car && !when ? <span className="truncate">{t('dash.noMeta')}</span> : null}
           </span>
         </span>
       </button>
