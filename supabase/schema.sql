@@ -156,6 +156,12 @@ $$;
 revoke execute on function public.is_team_member() from public;
 revoke execute on function public.is_admin() from public;
 revoke execute on function public.sync_team_member() from public;
+-- Supabase also grants EXECUTE directly to anon, which revoking from PUBLIC
+-- does not touch. Revoke from anon explicitly or the RPC stays callable
+-- without a session.
+revoke execute on function public.is_team_member() from anon;
+revoke execute on function public.is_admin() from anon;
+revoke execute on function public.sync_team_member() from anon;
 grant execute on function public.is_team_member() to authenticated;
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.sync_team_member() to authenticated;
