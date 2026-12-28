@@ -636,10 +636,19 @@ export default function Dashboard({ me, onLogout }) {
         </div>
       ) : null}
 
+      {/* Centred by layout, not by a translate: in Arabic the page is RTL, and
+          a -translate-x-1/2 on a start-1/2 element pushed the box half off the
+          left edge. A full-width row with px gutters stays inside the viewport
+          in both directions, and a long message wraps instead of running out. */}
       {toast ? (
-        <div className="fixed start-1/2 z-30 -translate-x-1/2 rounded-xl border border-line bg-panel px-4 py-2 text-[13px] font-bold text-strong shadow-xl"
-          style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
-          {toast}
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3"
+          style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
+        >
+          <div className="max-w-full rounded-xl border border-line bg-panel px-4 py-2 text-center text-[13px] font-bold text-strong shadow-xl [overflow-wrap:anywhere]">
+            {toast}
+          </div>
         </div>
       ) : null}
     </div>
