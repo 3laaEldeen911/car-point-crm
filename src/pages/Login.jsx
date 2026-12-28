@@ -100,7 +100,6 @@ export default function Login({ onDone }) {
 
         <div className="card-shadow rounded-3xl border border-line bg-panel p-5">
           <h1 className="text-center text-lg font-extrabold text-strong">{t('login.title')}</h1>
-          <p className="mt-1 text-center text-[13px] text-muted">{t('login.subtitle')}</p>
 
           <button
             type="button"
