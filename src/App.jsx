@@ -7,7 +7,7 @@ import NoAccess from './pages/NoAccess'
 // code stay in separate chunks that the form never pays for.
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const SetPassword = lazy(() => import('./pages/SetPassword'))
-import { getMe, supabase, takeAfterLogin } from './lib/db'
+import { forgetMe, getMe, supabase, takeAfterLogin } from './lib/db'
 import { PrefsContext, applyPrefs, readPrefs, writePrefs } from './lib/prefs'
 import { makeT } from './lib/i18n'
 
@@ -51,15 +51,19 @@ export default function App() {
     [prefs, t]
   )
 
-  const refresh = useCallback(async () => {
-    const res = await getMe()
+  const refresh = useCallback(async (fresh = false) => {
+    const res = await getMe({ fresh })
     setMe(res || null)
     return res
   }, [])
 
+  // The customer form needs no session at all, so the check runs only on the
+  // screens that do. getMe() itself shares one request between callers.
+  const needsAuth = route === '/dashboard' || route === '/login' || route === '/set-password'
+
   useEffect(() => {
-    refresh()
-  }, [refresh, route])
+    if (needsAuth) refresh()
+  }, [needsAuth, refresh])
 
   // The Google redirect lands on the bare page URL, so the route the person
   // wanted before signing in is restored here.
@@ -71,8 +75,13 @@ export default function App() {
   // Sign-in from another tab, the OAuth callback, or a token refresh.
   useEffect(() => {
     if (!supabase) return
-    const { data } = supabase.auth.onAuthStateChange(() => {
-      refresh()
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      // INITIAL_SESSION replays the session the mount check is already
+      // fetching, and a token refresh does not change who the person is:
+      // both would only repeat the same request.
+      if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return
+      forgetMe()
+      refresh(true)
     })
     return () => data.subscription.unsubscribe()
   }, [refresh])
@@ -98,9 +107,9 @@ export default function App() {
     screen = <SetPassword mode="recovery" />
   } else if (route === '/dashboard' || route === '/login') {
     if (me === undefined) screen = <Splash />
-    else if (!me) screen = <Login onDone={refresh} />
+    else if (!me) screen = <Login onDone={() => refresh(true)} />
     else if (me.profile?.status === 'active') screen = <Dashboard me={me.profile} onLogout={() => setMe(null)} />
-    else screen = <NoAccess me={me} onDone={refresh} />
+    else screen = <NoAccess me={me} onDone={() => refresh(true)} />
   } else {
     screen = <LeadForm />
   }

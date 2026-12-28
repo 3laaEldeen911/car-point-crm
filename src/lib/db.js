@@ -254,6 +254,7 @@ export async function signInDemo() {
 }
 
 export async function signOut() {
+  forgetMe()
   if (isLive) {
     await supabase.auth.signOut()
     return
@@ -277,7 +278,7 @@ export function takeAfterLogin() {
   or null when the person has no team row. sync_team_member() is the one place
   that links an invited email to the Google account that just signed in.
 */
-export async function getMe() {
+async function checkMe() {
   if (!isLive) {
     let s = null
     try {
@@ -310,6 +311,36 @@ export async function getMe() {
     },
     error: ''
   }
+}
+
+/*
+  One check at a time, shared by everyone who asks.
+
+  The app asks "who is signed in?" on mount, on route changes and on every
+  auth event. Each answer is a round trip to sync_team_member (about a second
+  on a phone), so an identical question that arrives while a check is already
+  running joins that check instead of sending a second request, and a result
+  is reused for a few seconds after it lands. Pass { fresh: true } after a
+  sign-in or sign-out, when the answer is known to have changed.
+*/
+const ME_TTL_MS = 15000
+let me = null // { at, promise, settled }
+
+export function forgetMe() {
+  me = null
+}
+
+export function getMe({ fresh = false } = {}) {
+  const now = Date.now()
+  const running = me && !me.settled
+  if (!running && (fresh || !me || now - me.at > ME_TTL_MS)) {
+    const record = { at: now, settled: false }
+    record.promise = checkMe().finally(() => {
+      record.settled = true
+    })
+    me = record
+  }
+  return me.promise
 }
 
 /* ---------------------------------- team ---------------------------------- */
