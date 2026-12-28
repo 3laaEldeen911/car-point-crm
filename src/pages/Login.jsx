@@ -96,7 +96,7 @@ export default function Login({ onDone }) {
             the bottom of the card is below the fold on a phone. */}
         <div className="mb-4 flex items-center justify-between">
           <a
-            href="#/"
+            href="#/form"
             aria-label={t('login.back')}
             title={t('login.back')}
             className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body"
@@ -211,7 +211,7 @@ export default function Login({ onDone }) {
             </div>
           ) : null}
 
-          <a href="#/" className="mt-4 block text-center text-[13px] text-muted underline-offset-4 hover:text-strong hover:underline">
+          <a href="#/form" className="mt-4 block text-center text-[13px] text-muted underline-offset-4 hover:text-strong hover:underline">
             {t('login.back')}
           </a>
         </div>

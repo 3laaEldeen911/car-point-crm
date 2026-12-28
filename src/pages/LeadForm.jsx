@@ -3,6 +3,7 @@ import { client, submitLead } from '../lib/db'
 import { isValidEgyptPhone, normalizePhone, formatWhenShort, formatDateNumeric, formatTime } from '../lib/format'
 import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
+import Backdrop from '../components/Backdrop'
 import PrefsToggles from '../components/PrefsToggles'
 import {
   IconUser,
@@ -68,20 +69,6 @@ function Pickers({ type, value, onChange, placeholder, display }) {
   )
 }
 
-function Backdrop() {
-  return (
-    <>
-      <div className="pointer-events-none absolute inset-0 bg-hex opacity-40" />
-      <div className="decor-glow pointer-events-none absolute inset-0" />
-      <div className="streak-soft start-1/2 top-0 h-64 w-[520px] -translate-x-1/2" />
-      <div className="streak -start-10 top-16 w-52 rotate-[24deg]" />
-      <div className="streak -end-10 top-28 w-44 -rotate-[24deg]" />
-      <div className="streak bottom-24 -start-12 w-48 rotate-[18deg] opacity-60" />
-      <div className="streak bottom-40 -end-12 w-40 -rotate-[18deg] opacity-60" />
-    </>
-  )
-}
-
 export default function LeadForm() {
   const { t, lang, dir } = usePrefs()
   const [form, setForm] = useState({
@@ -134,7 +121,12 @@ export default function LeadForm() {
     submittingRef.current = true
     setState('sending')
     try {
-      const src = new URLSearchParams(window.location.search).get('src') || 'facebook'
+      // The shared link is .../#/form, so ?src= may arrive after the hash.
+      const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : ''
+      const src =
+        new URLSearchParams(window.location.search).get('src') ||
+        new URLSearchParams(hashQuery).get('src') ||
+        'facebook'
       await submitLead({ ...form, phone: normalizePhone(form.phone), source: src })
       setSent({ ...form })
       setState('done')

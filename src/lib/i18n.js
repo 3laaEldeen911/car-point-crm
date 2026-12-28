@@ -1,6 +1,11 @@
 // Every string in the app, in both languages.
 const dict = {
   ar: {
+    'home.badge': 'حجز المواعيد',
+    'home.title': 'احجز موعدك في CAR POINT',
+    'home.body': 'سجّل بياناتك والموعد المناسب لك، وسنتواصل معك لتأكيد الزيارة.',
+    'home.cta': 'تسجيل طلب',
+    'home.note': 'لا يستغرق الأمر أكثر من دقيقة.',
     'form.section': 'بيانات العميل',
     'form.received': 'تم الاستلام',
     'form.name': 'اسم العميل',
@@ -183,6 +188,11 @@ const dict = {
   },
 
   en: {
+    'home.badge': 'Appointments',
+    'home.title': 'Book your visit to CAR POINT',
+    'home.body': 'Leave your details and the time that suits you, and we will call to confirm.',
+    'home.cta': 'Send a request',
+    'home.note': 'It takes less than a minute.',
     'form.section': 'Customer details',
     'form.received': 'Received',
     'form.name': 'Customer name',

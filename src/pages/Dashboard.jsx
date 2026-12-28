@@ -340,7 +340,8 @@ export default function Dashboard({ me, onLogout }) {
   }
 
   async function copyFormLink() {
-    const url = `${window.location.origin}${window.location.pathname}#/`
+    // #/form, not the root: the root is the storefront now.
+    const url = `${window.location.origin}${window.location.pathname}#/form`
     try {
       await navigator.clipboard.writeText(url)
       setToast(t('dash.copied'))
