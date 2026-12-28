@@ -483,7 +483,7 @@ export default function Dashboard({ me, onLogout }) {
         </div>
         </div>
 
-        {error ? (
+        {error && leads.length > 0 ? (
           <div className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] text-danger">{error}</div>
         ) : null}
 
