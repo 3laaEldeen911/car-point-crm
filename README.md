@@ -28,8 +28,8 @@ npm run dev
 
 Without `.env.local` the site runs in **demo mode**: leads and the team list
 live in the browser's localStorage, the dashboard opens from a labelled demo
-button, and nothing leaves the device. The build on GitHub Pages is this demo
-until the Supabase project exists.
+button, and nothing leaves the device. That build looks identical to the live
+one, so `npm run build` warns when the keys are missing.
 
 With `.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) it is live:
 Google sign-in, real data, real access control. See `GOOGLE-SIGNIN.md` for the
@@ -66,6 +66,18 @@ Row level security enforces all of it in the database, not in the UI.
 
 `npm run build` writes the static site into `docs/`, and GitHub Pages serves
 that folder from `main`. Commit `docs/` after every build.
+
+On Vercel the same repo deploys as it is, with two settings:
+
+- Environment Variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`,
+  type **Config** (they are public by design; Vercel refuses Secret type for
+  values that start with `VITE_`).
+- Output Directory: `docs`, not the default `dist`.
+
+No `vercel.json` is needed: the app uses hash routes, so the server only ever
+serves `index.html`. Both hosts work at the same time; whichever URL a person
+signs in from has to be listed under Supabase Authentication -> URL
+Configuration.
 
 ## Demo data
 
