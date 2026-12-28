@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listLeads, updateLead, deleteLead, isLive, signOut } from '../lib/db'
 import Team from './Team'
-import { STATUSES, statusInfo, telHref, whatsappHref, formatWhenShort, timeAgo, normalizePhone } from '../lib/format'
+import { STATUSES, statusInfo, telHref, whatsappHref, formatWhen, formatWhenShort, timeAgo, normalizePhone } from '../lib/format'
 import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
 import PrefsToggles from '../components/PrefsToggles'
@@ -40,142 +40,150 @@ function StatChip({ active, label, count, dot, onClick }) {
   )
 }
 
-function LeadCard({ lead, open, onToggle, onStatus, onSaveNote, onDelete, busy, canDelete }) {
+function LeadRow({ lead, onOpen, busy, canDelete }) {
   const { t, lang } = usePrefs()
-  const [note, setNote] = useState(lead.agent_note || '')
-  useEffect(() => {
-    setNote(lead.agent_note || '')
-  }, [lead.agent_note])
-
   const s = statusInfo(lead.status)
   const when = formatWhenShort(lead, lang)
   const tel = telHref(lead.phone)
-  const wa = whatsappHref(lead.phone, t('dash.waGreeting', { name: lead.name }))
-  const overdue =
-    lead.appointment_date && lead.status !== 'won' && lead.status !== 'lost'
-      ? new Date(lead.appointment_date + 'T23:59:59') < new Date()
-      : false
+  const meta = [lead.car, when].filter(Boolean).join(' · ')
 
   return (
-    <div className="card-shadow flex h-full flex-col rounded-2xl border border-line bg-panel p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-[17px] font-extrabold text-strong">{lead.name}</h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
-            {lead.car ? (
-              <span className="inline-flex items-center gap-1">
-                <IconCar className="h-4 w-4" />
-                {lead.car}
-              </span>
-            ) : null}
-            <span dir="ltr" className="inline-flex items-center gap-1 font-semibold text-body">
-              <IconPhone className="h-3.5 w-3.5" />
-              {normalizePhone(lead.phone)}
-            </span>
+    <div className="flex items-center gap-2 rounded-xl border border-line bg-panel py-2.5 pe-2 ps-3">
+      <button
+        type="button"
+        onClick={() => onOpen(lead)}
+        className="flex min-w-0 flex-1 items-center gap-2 text-start"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-bold leading-6 text-strong">{lead.name}</span>
+          <span className="block truncate text-[11.5px] leading-5 text-muted" dir="auto">
+            {meta || t('dash.noMeta')}
+          </span>
+        </span>
+      </button>
+
+      <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${s.chip}`}>
+        {t('status.' + s.key)}
+      </span>
+
+      <a
+        href={tel || '#'}
+        aria-label={t('dash.call')}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-brand-light/40 bg-brand/15 text-brand-light"
+      >
+        <IconPhone className="h-4 w-4" />
+      </a>
+    </div>
+  )
+}
+
+function LeadSheet({ lead, onClose, onStatus, onSaveNote, onDelete, busy, canDelete }) {
+  const { t, lang } = usePrefs()
+  const [note, setNote] = useState(lead.agent_note || '')
+  useEffect(() => setNote(lead.agent_note || ''), [lead])
+
+  const s = statusInfo(lead.status)
+  const tel = telHref(lead.phone)
+  const wa = whatsappHref(lead.phone, t('dash.waGreeting', { name: lead.name }))
+  const when = formatWhen(lead, lang)
+
+  return (
+    <div className="fixed inset-0 z-40 bg-bg/95 backdrop-blur-sm sm:grid sm:place-items-center sm:p-6">
+      <div className="flex h-full w-full flex-col bg-panel sm:h-auto sm:max-h-[85vh] sm:max-w-md sm:rounded-3xl sm:border sm:border-line sm:shadow-2xl">
+        <div className="flex items-start gap-2 border-b border-line px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[17px] font-extrabold text-strong">{lead.name}</h2>
+            <p className="mt-0.5 text-[12px] text-muted">{timeAgo(lead.created_at, lang)}</p>
           </div>
+          <span className={`shrink-0 rounded-lg border px-2 py-1 text-[11px] font-bold ${s.chip}`}>{t('status.' + s.key)}</span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('dash.close')}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-raise text-body"
+          >
+            <IconClose className="h-4 w-4" />
+          </button>
         </div>
-        <span className={`shrink-0 rounded-lg border px-2 py-1 text-[11px] font-bold ${s.chip}`}>{t('status.' + s.key)}</span>
-      </div>
 
-      {when ? (
-        <div
-          className={`mt-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-semibold ${
-            overdue ? 'bg-warn/10 text-warn' : 'bg-raise text-body'
-          }`}
-        >
-          <IconCalendar className="h-3.5 w-3.5" />
-          {when}
-          {overdue ? <span className="font-bold">· {t('dash.overdue')}</span> : null}
-        </div>
-      ) : null}
-
-      {lead.notes ? <p className="mt-3 rounded-lg bg-raise px-3 py-2 text-[13px] leading-6 text-body">{lead.notes}</p> : null}
-
-      <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
-        <a
-          href={tel || '#'}
-          className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-brand-light to-brand text-[14px] font-bold text-white"
-        >
-          <IconPhone className="h-4 w-4" />
-          {t('dash.call')}
-        </a>
-        <a
-          href={wa || '#'}
-          target="_blank"
-          rel="noreferrer"
-          className="flex h-11 items-center justify-center gap-2 rounded-xl border border-ok/35 bg-ok/10 text-[14px] font-bold text-ok"
-        >
-          <IconWhatsapp className="h-4 w-4" />
-          {t('dash.whatsapp')}
-        </a>
-      </div>
-
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onToggle}
-          className="min-h-[44px] flex-1 rounded-xl border border-line bg-raise py-2 text-[13px] font-bold text-strong"
-        >
-          {open ? t('dash.close') : t('dash.manage')}
-        </button>
-        <span className="text-[11px] text-dim">{timeAgo(lead.created_at, lang)}</span>
-      </div>
-
-      {open ? (
-        <div className="mt-3 space-y-3 rounded-xl border border-line bg-sunken p-3">
-          <div>
-            <p className="mb-2 text-[12px] font-bold text-muted">{t('dash.changeStatus')}</p>
-            <div className="flex flex-wrap gap-2">
-              {STATUSES.map((st) => (
-                <button
-                  key={st.key}
-                  type="button"
-                  disabled={busy || lead.status === st.key}
-                  onClick={() => onStatus(lead, st.key)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-[12px] font-bold transition disabled:opacity-100 ${
-                    lead.status === st.key ? st.chip : 'border-line text-body hover:border-brand-light/40'
-                  }`}
-                >
-                  {t('status.' + st.key)}
-                </button>
-              ))}
+        <div className="flex-1 overflow-y-auto px-4 py-3">
+          <dl className="space-y-2 text-[13px]">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2">
+              <dt className="text-muted">{t('form.phone')}</dt>
+              <dd dir="ltr" className="font-bold text-strong">{normalizePhone(lead.phone)}</dd>
             </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2">
+              <dt className="text-muted">{t('form.car')}</dt>
+              <dd className="truncate text-end font-semibold text-strong">{lead.car || '—'}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2">
+              <dt className="text-muted">{t('form.when')}</dt>
+              <dd className="font-semibold text-strong">{when || '—'}</dd>
+            </div>
+          </dl>
+
+          {lead.notes ? (
+            <p className="mt-3 rounded-xl bg-raise px-3 py-2 text-[13px] leading-6 text-body">{lead.notes}</p>
+          ) : null}
+
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <a href={tel || '#'} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-brand-light to-brand text-[14px] font-bold text-white">
+              <IconPhone className="h-4 w-4" />
+              {t('dash.call')}
+            </a>
+            <a href={wa || '#'} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-xl border border-ok/35 bg-ok/10 text-[14px] font-bold text-ok">
+              <IconWhatsapp className="h-4 w-4" />
+              {t('dash.whatsapp')}
+            </a>
           </div>
 
-          <div>
-            <p className="mb-2 text-[12px] font-bold text-muted">{t('dash.noteLabel')}</p>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={t('dash.notePh')}
-              className="min-h-[68px] w-full resize-none rounded-lg border border-line bg-panel px-3 py-2 text-[13px] leading-6 text-strong placeholder:text-dim focus:border-brand-light focus:outline-none"
-            />
-            <div className="mt-2 flex items-center justify-between">
+          <p className="mb-2 mt-4 text-[12px] font-bold text-muted">{t('dash.changeStatus')}</p>
+          <div className="flex flex-wrap gap-2">
+            {STATUSES.map((st) => (
+              <button
+                key={st.key}
+                type="button"
+                disabled={busy || lead.status === st.key}
+                onClick={() => onStatus(lead, st.key)}
+                className={`min-h-[44px] rounded-lg border px-3 text-[12px] font-bold transition disabled:opacity-100 ${
+                  lead.status === st.key ? st.chip : 'border-line text-body'
+                }`}
+              >
+                {t('status.' + st.key)}
+              </button>
+            ))}
+          </div>
+
+          <p className="mb-2 mt-4 text-[12px] font-bold text-muted">{t('dash.noteLabel')}</p>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t('dash.notePh')}
+            className="min-h-[80px] w-full resize-none rounded-lg border border-line bg-sunken px-3 py-2 text-[13px] leading-6 text-strong placeholder:text-dim focus:border-brand-light focus:outline-none"
+          />
+          <div className="mt-2 flex items-center justify-between gap-2 pb-2">
+            <button
+              type="button"
+              disabled={busy || note === (lead.agent_note || '')}
+              onClick={() => onSaveNote(lead, note)}
+              className="min-h-[44px] rounded-lg bg-brand px-4 text-[12px] font-bold text-white disabled:opacity-40"
+            >
+              {t('dash.saveNote')}
+            </button>
+            {canDelete ? (
               <button
                 type="button"
-                disabled={busy || note === (lead.agent_note || '')}
-                onClick={() => onSaveNote(lead, note)}
-                className="rounded-lg bg-brand px-3 py-1.5 text-[12px] font-bold text-white disabled:opacity-40"
+                disabled={busy}
+                onClick={() => onDelete(lead)}
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-danger/30 px-3 text-[12px] font-bold text-danger"
               >
-                {t('dash.saveNote')}
+                <IconTrash className="h-3.5 w-3.5" />
+                {t('dash.delete')}
               </button>
-              {canDelete ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onDelete(lead)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-danger/30 px-2.5 py-1.5 text-[12px] font-bold text-danger hover:bg-danger/10"
-                >
-                  <IconTrash className="h-3.5 w-3.5" />
-                  {t('dash.delete')}
-                </button>
-              ) : (
-                <span />
-              )}
-            </div>
+            ) : null}
           </div>
         </div>
-      ) : null}
+      </div>
     </div>
   )
 }
@@ -190,7 +198,7 @@ export default function Dashboard({ me, onLogout }) {
   const [filter, setFilter] = useState('all')
   const [q, setQ] = useState('')
   const [sort, setSort] = useState('newest')
-  const [openId, setOpenId] = useState(null)
+  const [sheet, setSheet] = useState(null)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState('')
 
@@ -271,14 +279,16 @@ export default function Dashboard({ me, onLogout }) {
   }
 
   async function removeLead(lead) {
-    if (!window.confirm(t('dash.deleteConfirm', { name: lead.name }))) return
+    if (!window.confirm(t('dash.deleteConfirm', { name: lead.name }))) return false
     setBusy(true)
     try {
       await deleteLead(lead.id)
       setLeads((ls) => ls.filter((l) => l.id !== lead.id))
       setToast(t('dash.deleted'))
+      return true
     } catch (err) {
       setToast(err.message || t('dash.deleteError'))
+      return false
     } finally {
       setBusy(false)
     }
@@ -380,7 +390,8 @@ export default function Dashboard({ me, onLogout }) {
           </div>
         ) : null}
 
-        <div className="mb-3 flex flex-wrap gap-2">
+        <div className="sticky top-[60px] z-10 -mx-4 mb-2 bg-bg/95 px-4 pb-2 pt-2 backdrop-blur">
+        <div className="-mx-4 mb-2 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <StatChip active={filter === 'all'} label={t('status.all')} count={counts.all} onClick={() => setFilter('all')} />
           {STATUSES.map((s) => (
             <StatChip
@@ -394,7 +405,7 @@ export default function Dashboard({ me, onLogout }) {
           ))}
         </div>
 
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+        <div className="mb-3 flex gap-2">
           <div className="relative flex-1">
             <IconSearch className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-dim" />
             <input
@@ -416,11 +427,12 @@ export default function Dashboard({ me, onLogout }) {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
-            className="h-11 w-[170px] self-start rounded-xl border border-line bg-panel px-2 text-[13px] font-semibold text-strong focus:border-brand-light focus:outline-none sm:w-[150px] sm:shrink-0"
+            className="h-11 w-[116px] shrink-0 rounded-xl border border-line bg-panel px-2 text-[12.5px] font-semibold text-strong focus:border-brand-light focus:outline-none sm:w-[150px]"
           >
             <option value="newest">{t('dash.sortNewest')}</option>
             <option value="appointment">{t('dash.sortAppointment')}</option>
           </select>
+        </div>
         </div>
 
         {error ? (
@@ -451,25 +463,30 @@ export default function Dashboard({ me, onLogout }) {
             ) : null}
           </div>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="space-y-2 pb-6">
             {visible.map((lead) => (
-              <LeadCard
-                key={lead.id}
-                lead={lead}
-                open={openId === lead.id}
-                busy={busy}
-                onToggle={() => setOpenId(openId === lead.id ? null : lead.id)}
-                onStatus={setStatus}
-                onSaveNote={saveNote}
-                onDelete={removeLead}
-                canDelete={isAdmin}
-              />
+              <LeadRow key={lead.id} lead={lead} onOpen={setSheet} busy={busy} canDelete={isAdmin} />
             ))}
           </div>
         )}
           </>
         )}
       </main>
+
+      {sheet ? (
+        <LeadSheet
+          lead={leads.find((l) => l.id === sheet.id) || sheet}
+          onClose={() => setSheet(null)}
+          onStatus={setStatus}
+          onSaveNote={saveNote}
+          onDelete={async (l) => {
+            const ok = await removeLead(l)
+            if (ok) setSheet(null)
+          }}
+          busy={busy}
+          canDelete={isAdmin}
+        />
+      ) : null}
 
       {toast ? (
         <div className="fixed start-1/2 z-30 -translate-x-1/2 rounded-xl border border-line bg-panel px-4 py-2 text-[13px] font-bold text-strong shadow-xl"
