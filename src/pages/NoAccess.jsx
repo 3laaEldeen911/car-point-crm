@@ -11,12 +11,34 @@ export default function NoAccess({ me, onDone }) {
   const { t } = usePrefs()
   const [busy, setBusy] = useState(false)
   const profile = me?.profile
-  const setupError = Boolean(me?.error)
+  const message = String(me?.error || '')
+  // A missing table or function means the project was never set up; anything
+  // else is a real failure and must not send the person to the schema.sql
+  // instructions. Either way they get the message and a retry, not a dead end.
+  const setupError = /does not exist|could not find the function|schema cache/i.test(message)
+  const failed = Boolean(message) && !setupError
   const pending = profile?.status === 'pending'
+  const revoked = profile?.status === 'revoked'
   const email = me?.session?.user?.email || profile?.email || ''
 
-  const title = setupError ? t('access.setupTitle') : pending ? t('access.pendingTitle') : t('access.noneTitle')
-  const body = setupError ? t('access.setupBody') : pending ? t('access.pendingBody') : t('access.noneBody')
+  const title = setupError
+    ? t('access.setupTitle')
+    : failed
+      ? t('access.errorTitle')
+      : revoked
+        ? t('access.revokedTitle')
+        : pending
+          ? t('access.pendingTitle')
+          : t('access.noneTitle')
+  const body = setupError
+    ? t('access.setupBody')
+    : failed
+      ? t('access.errorBody')
+      : revoked
+        ? t('access.revokedBody')
+        : pending
+          ? t('access.pendingBody')
+          : t('access.noneBody')
 
   async function out() {
     setBusy(true)
@@ -66,13 +88,13 @@ export default function NoAccess({ me, onDone }) {
             </div>
           ) : null}
 
-          {setupError ? (
+          {setupError || failed ? (
             <p dir="ltr" className="mt-3 break-words rounded-lg bg-raise px-3 py-2 text-start text-[11px] leading-5 text-dim">
               {me.error}
             </p>
           ) : null}
 
-          {setupError ? (
+          {setupError || failed ? (
             <button
               type="button"
               onClick={onDone}

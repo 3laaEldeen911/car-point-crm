@@ -126,27 +126,66 @@ begin
     return;
   end if;
 
+  -- Signing in has to be safe to repeat: the app calls this on every check, and
+  -- a second tab or a token refresh can call it at the same moment as the
+  -- first. So: find the row that already exists, and never create a second one.
+
+  -- 1. the row already linked to this account
   select * into rec
     from public.team_members m
-   where m.user_id = v_uid or lower(m.email) = v_email
-   order by (m.user_id = v_uid) desc
+   where m.user_id = v_uid
    limit 1;
 
+  -- 2. or the row an admin added for this email before the person signed in
   if rec.id is null then
-    -- a stranger: ask for access, do not grant it
+    select * into rec
+      from public.team_members m
+     where lower(m.email) = v_email
+     order by m.created_at
+     limit 1;
+  end if;
+
+  -- 3. a stranger: ask for access, never grant it. Two requests can arrive at
+  --    once, so the losing insert must do nothing instead of raising; the row
+  --    that won is read back below.
+  if rec.id is null then
     insert into public.team_members (user_id, email, full_name, role, status)
     values (v_uid, v_email, v_name, 'member', 'pending')
-    returning * into rec;
-  elsif rec.status = 'revoked' then
-    -- stays revoked, even if they sign in again
-    null;
-  else
-    update public.team_members m
-       set user_id   = v_uid,
-           full_name = coalesce(m.full_name, v_name),
-           status    = case when m.status in ('invited', 'active') then 'active' else m.status end
-     where m.id = rec.id
-     returning * into rec;
+    on conflict do nothing;
+
+    select * into rec from public.team_members m where m.user_id = v_uid limit 1;
+    if rec.id is null then
+      select * into rec from public.team_members m
+       where lower(m.email) = v_email order by m.created_at limit 1;
+    end if;
+
+    if rec.id is null then
+      -- nothing to route on; the app shows a retry instead of a schema message
+      return;
+    end if;
+
+    return query select rec.email, rec.full_name, rec.role, rec.status;
+    return;
+  end if;
+
+  -- A revoked person stays revoked, even by signing in again.
+  if rec.status = 'revoked' then
+    return query select rec.email, rec.full_name, rec.role, rec.status;
+    return;
+  end if;
+
+  -- Link the row to this account the first time, and only while it is still
+  -- unlinked or already theirs, so two accounts can never share one row.
+  update public.team_members m
+     set user_id   = v_uid,
+         full_name = coalesce(m.full_name, v_name),
+         status    = case when m.status in ('invited', 'active') then 'active' else m.status end
+   where m.id = rec.id
+     and (m.user_id is null or m.user_id = v_uid)
+  returning * into rec;
+
+  if rec.id is null then
+    select * into rec from public.team_members m where m.user_id = v_uid limit 1;
   end if;
 
   return query select rec.email, rec.full_name, rec.role, rec.status;

@@ -55,6 +55,10 @@ const dict = {
     'auth.rate': 'محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.',
     'auth.generic': 'حدثت مشكلة. يرجى المحاولة مرة أخرى',
 
+    'access.revokedTitle': 'تم إيقاف هذا الحساب',
+    'access.revokedBody': 'أوقف صاحب المعرض وصول هذا الحساب. إذا كنت ترى أن ذلك خطأ، تواصل معه لإعادة تفعيله.',
+    'access.errorTitle': 'تعذّر التحقق من حسابك',
+    'access.errorBody': 'حدث خطأ أثناء قراءة بيانات حسابك. أعد المحاولة، وإذا تكرر الأمر أرسل لنا الرسالة التالية.',
     'access.pendingTitle': 'حسابك بانتظار الموافقة',
     'access.pendingBody': 'تم إرسال طلبك إلى صاحب المعرض. بعد الموافقة على بريدك، يمكنك الدخول من هذه الصفحة.',
     'access.noneTitle': 'هذا الحساب غير مُفعّل',
@@ -233,6 +237,10 @@ const dict = {
     'auth.rate': 'Too many attempts, wait a minute and try again.',
     'auth.generic': 'Something went wrong, try again',
 
+    'access.revokedTitle': 'This account has been stopped',
+    'access.revokedBody': 'The shop owner has stopped this account. If you think that is a mistake, ask him to restore it.',
+    'access.errorTitle': 'Could not check your account',
+    'access.errorBody': 'Something went wrong while reading your account. Try again; if it keeps happening, send us the message below.',
     'access.pendingTitle': 'Your account is waiting for approval',
     'access.pendingBody': 'Your request reached the shop owner. As soon as he approves your email, you can sign in here again.',
     'access.noneTitle': 'This account has no access',
