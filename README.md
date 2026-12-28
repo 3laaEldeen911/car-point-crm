@@ -1,82 +1,73 @@
-# CAR POINT — leads form + dashboard
+# CAR POINT — CRM
 
-A small CRM for a car showroom: a public form the customer fills in, and a dashboard
-where the owner sees every lead, calls them, and tracks where each one stands.
+The customer form the shop shares on Facebook, plus the dashboard the owner
+uses to call those customers back and move each one along.
 
-- **Form** (public): `/` — the customer's name, phone, car, appointment date and time, notes.
-- **Dashboard** (private): `/#/dashboard` — leads list, search, status pipeline, call / WhatsApp, private notes.
-- Arabic, RTL, built to the client's own design. Responsive: the dashboard is made for a phone.
+- **Form** (`#/`): the client's own design, Arabic by default, no login. Anyone
+  can submit; nothing can be read from the public page.
+- **Dashboard** (`#/dashboard`): Google sign-in, then a list of leads with
+  status, notes, call and WhatsApp buttons.
+- **Team** (dashboard -> people icon): the admin's list of who may open the
+  dashboard: invite an email, approve a request, revoke someone.
 
-Stack: React + Vite + Tailwind, Supabase for the database and login.
+Both languages (Arabic / English, the whole layout flips) and both themes
+(dark / light) are in the header of every screen, remembered per browser.
 
-## Running it
+## Stack
 
-```bash
+React 18 + Vite + Tailwind, Supabase for the database and Google sign-in.
+No server of its own: the site is static and talks to Supabase with the public
+anon key. Everything that protects the data lives in `supabase/schema.sql`.
+
+## Run it
+
+```
 npm install
-npm run dev      # local dev server
-npm run build    # builds the site into docs/
+npm run dev
 ```
 
-## Two modes
+Without `.env.local` the site runs in **demo mode**: leads and the team list
+live in the browser's localStorage, the dashboard opens from a labelled demo
+button, and nothing leaves the device. The build on GitHub Pages is this demo
+until the Supabase project exists.
 
-The whole data layer is one file: `src/lib/db.js`.
+With `.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) it is live:
+Google sign-in, real data, real access control. See `GOOGLE-SIGNIN.md` for the
+one-time console setup.
 
-**Demo mode** (no keys configured) — leads are kept in the visitor's own browser
-(`localStorage`), the login accepts any email and password, and a few sample leads are
-seeded so the dashboard isn't empty. This is what is deployed right now: good for
-showing the client, not for real leads, because a lead submitted on one phone does not
-appear on another.
-
-**Live mode** (Supabase keys set) — the form inserts into Supabase, the dashboard reads
-from it, and the login is a real Supabase Auth account. Nothing else in the app changes.
-
-## Connecting Supabase (about 10 minutes)
-
-1. Create a project at supabase.com.
-2. Open **SQL Editor**, paste all of `supabase/schema.sql`, run it.
-   That creates the `leads` table, the indexes and the row level security:
-   the public form can *insert* a lead and nothing else, and only a signed-in user can
-   read, edit or delete them.
-3. **Authentication → Sign In / Providers → Email**: turn **off** "Allow new users to sign up".
-   With sign-ups open anyone could create an account and read the leads.
-4. **Authentication → Users → Add user**: create the owner's login (email + password).
-5. **Project Settings → API**: copy the **Project URL** and the **anon public** key.
-6. Copy `.env.example` to `.env.local` and paste both values.
-7. `npm run build` and redeploy `docs/`.
-
-Never put the `service_role` key or the database password in `.env.local`: anything
-starting with `VITE_` ends up in the public JavaScript bundle. The anon key is public by
-design — the row level security from step 2 is what protects the customers' phone numbers.
-
-## Deploying
-
-GitHub Pages serves this repo from the `docs/` folder on `main`:
-
-**Settings → Pages → Source: Deploy from a branch → main → /docs.**
-
-So the flow for any change is: edit `src/`, `npm run build`, commit, push.
-
-Live: https://3laaEldeen911.github.io/car-point-crm/
-
-## What's in the box
+## Where things live
 
 ```
-src/lib/db.js          every read/write, Supabase or demo — swap a key, not the app
-src/lib/format.js      phone normalising, Arabic dates, statuses
-src/pages/LeadForm.jsx the public form (the client's design)
-src/pages/Login.jsx    dashboard login
-src/pages/Dashboard.jsx leads list, filters, status pipeline, notes
-supabase/schema.sql    table + row level security
+src/pages/LeadForm.jsx    the public form + success screen
+src/pages/Login.jsx       Google sign-in screen
+src/pages/NoAccess.jsx    signed in but not on the team list
+src/pages/Dashboard.jsx   leads, filters, status, notes
+src/pages/Team.jsx        admin: invite / approve / revoke
+src/lib/db.js             the only file that talks to Supabase (or localStorage)
+src/lib/i18n.js           every string, Arabic and English
+src/lib/prefs.js          language + theme, remembered per browser
+supabase/schema.sql       tables, functions, row level security, first admin
+GOOGLE-SIGNIN.md          Google Cloud + Supabase console steps
 ```
 
-Notes on behaviour:
+## Access model
 
-- Phone numbers are checked against Egyptian mobile prefixes (010/011/012/015) and stored
-  as `01xxxxxxxxx`; the call button dials `+20…` and WhatsApp opens the same number.
-- Statuses: جديد (new) → تم التواصل (contacted) → مهتم (interested) → تم البيع (won) /
-  مش مهتم (lost). Counts at the top are clickable filters.
-- The form has a hidden honeypot field: bots that fill it get the success screen and
-  nothing is saved.
-- `?src=` on the form URL is stored with the lead (default `facebook`), so leads can be
-  traced back to the post they came from.
-- The dashboard keeps a private note per lead that the customer never sees.
+| Who | Can |
+| --- | --- |
+| anyone | submit the form (insert one lead, nothing else) |
+| Google account, not on the list | see nothing, only ask to be approved |
+| `member` | read and update leads |
+| `admin` | everything, plus delete leads and manage the team |
+
+The first admin is seeded in `supabase/schema.sql`; only he can add people.
+Row level security enforces all of it in the database, not in the UI.
+
+## Deploy
+
+`npm run build` writes the static site into `docs/`, and GitHub Pages serves
+that folder from `main`. Commit `docs/` after every build.
+
+## Demo data
+
+Every lead, name and phone number in demo mode is an obvious placeholder
+(`عميل تجريبي 1`, `01000000000`). Nothing in this repo is a real customer.

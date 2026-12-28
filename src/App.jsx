@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import LeadForm from './pages/LeadForm'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
-import { getSession } from './lib/db'
+import NoAccess from './pages/NoAccess'
+import { getMe, supabase, takeAfterLogin } from './lib/db'
+import { PrefsContext, applyPrefs, readPrefs, writePrefs } from './lib/prefs'
+import { makeT } from './lib/i18n'
 
 // Tiny hash router: the site is static on GitHub Pages, so hash routes never 404.
 function useHashRoute() {
@@ -21,31 +24,64 @@ function useHashRoute() {
 
 function Splash() {
   return (
-    <div className="grid min-h-screen place-items-center bg-ink">
-      <span className="h-7 w-7 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+    <div className="grid min-h-screen place-items-center bg-bg">
+      <span className="h-7 w-7 animate-spin rounded-full border-2 border-line border-t-brand-light" />
     </div>
   )
 }
 
 export default function App() {
   const route = useHashRoute()
-  const [session, setSession] = useState(undefined)
+  // undefined = still checking, null = signed out
+  const [me, setMe] = useState(undefined)
+  const [prefs, setPrefs] = useState(readPrefs)
 
-  const refresh = useCallback(() => {
-    getSession().then((s) => setSession(s || null))
+  useEffect(() => {
+    applyPrefs(prefs)
+    writePrefs(prefs)
+  }, [prefs])
+
+  const t = useMemo(() => makeT(prefs.lang), [prefs.lang])
+  const ctx = useMemo(
+    () => ({ prefs, setPrefs, t, lang: prefs.lang, dir: prefs.lang === 'ar' ? 'rtl' : 'ltr' }),
+    [prefs, t]
+  )
+
+  const refresh = useCallback(async () => {
+    const res = await getMe()
+    setMe(res || null)
+    return res
   }, [])
 
   useEffect(() => {
     refresh()
   }, [refresh, route])
 
-  if (route === '/dashboard') {
-    if (session === undefined) return <Splash />
-    if (!session) return <Login onDone={refresh} />
-    return <Dashboard onLogout={() => setSession(null)} />
+  // The Google redirect lands on the bare page URL, so the route the person
+  // wanted before signing in is restored here.
+  useEffect(() => {
+    const after = takeAfterLogin()
+    if (after && !window.location.hash) window.location.hash = after
+  }, [])
+
+  // Sign-in from another tab, the OAuth callback, or a token refresh.
+  useEffect(() => {
+    if (!supabase) return
+    const { data } = supabase.auth.onAuthStateChange(() => {
+      refresh()
+    })
+    return () => data.subscription.unsubscribe()
+  }, [refresh])
+
+  let screen
+  if (route === '/dashboard' || route === '/login') {
+    if (me === undefined) screen = <Splash />
+    else if (!me) screen = <Login onDone={refresh} />
+    else if (me.profile?.status === 'active') screen = <Dashboard me={me.profile} onLogout={() => setMe(null)} />
+    else screen = <NoAccess me={me} onDone={refresh} />
+  } else {
+    screen = <LeadForm />
   }
 
-  if (route === '/login') return <Login onDone={refresh} />
-
-  return <LeadForm />
+  return <PrefsContext.Provider value={ctx}>{screen}</PrefsContext.Provider>
 }

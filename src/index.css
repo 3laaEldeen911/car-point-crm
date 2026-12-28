@@ -2,18 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
+::selection {
+  background: rgb(var(--brand-light) / 0.35);
+}
+
+/* ---------------------------------------------------------------
+   Two themes, both deliberate. Dark is the client's design.
+   Every colour the app uses comes from these variables, so the
+   light theme is designed rather than inverted.
+   --------------------------------------------------------------- */
+:root,
+:root[data-theme='dark'] {
+  --bg: 5 7 14;
+  --panel: 8 14 26;
+  --sunken: 7 13 24;
+  --raise: 13 26 48;
+  --line: 23 35 60;
+  --strong: 255 255 255;
+  --body: 203 213 225;
+  --muted: 148 163 184;
+  --dim: 100 116 139;
+  --field: 238 242 247;
+  --field-line: 23 35 60;
+  --fieldtext: 11 18 32;
+  --fieldph: 148 163 184;
+  --brand: 29 78 216;
+  --brand-light: 59 130 246;
+  --brand-deep: 30 58 138;
+  --on-brand: 255 255 255;
+  --ok: 52 211 153;
+  --warn: 251 191 36;
+  --danger: 251 113 133;
+  --hex-line: 26 43 74;
+  --hex-opacity: 0.55;
+  --logo-plate: transparent;
+}
+
+:root[data-theme='light'] {
+  --bg: 243 246 251;
+  --panel: 255 255 255;
+  --sunken: 247 249 253;
+  --raise: 236 241 249;
+  --line: 219 227 240;
+  --strong: 11 21 38;
+  --body: 51 65 85;
+  --muted: 91 107 134;
+  --dim: 100 116 139;
+  --field: 255 255 255;
+  --field-line: 203 214 232;
+  --fieldtext: 11 18 32;
+  --fieldph: 100 115 140;
+  --brand: 29 78 216;
+  --brand-light: 37 99 235;
+  --brand-deep: 30 64 175;
+  --on-brand: 255 255 255;
+  --ok: 4 120 87;
+  --warn: 180 83 9;
+  --danger: 190 18 60;
+  --hex-line: 203 214 232;
+  --hex-opacity: 0.7;
+  --logo-plate: 10 18 36;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  @apply bg-ink font-ar text-white antialiased;
+  background-color: rgb(var(--bg));
+  color: rgb(var(--body));
   margin: 0;
+  -webkit-font-smoothing: antialiased;
+  font-family: Cairo, 'Segoe UI', system-ui, sans-serif;
+}
+
+html[lang='en'] body {
+  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
 }
 
 /* Hexagon texture from the client's design */
 .bg-hex {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='96' viewBox='0 0 56 96'%3E%3Cg fill='none' stroke='%231a2b4a' stroke-width='1' stroke-opacity='0.55'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16z'/%3E%3Cpath d='M28 64v32M0 48l-28 16M56 48l28 16'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='96' viewBox='0 0 56 96'%3E%3Cg fill='none' stroke='rgb(26,43,74)' stroke-width='1' stroke-opacity='0.55'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16z'/%3E%3Cpath d='M28 64v32M0 48l-28 16M56 48l28 16'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 56px 96px;
 }
 
@@ -31,6 +100,16 @@ body {
   background: radial-gradient(closest-side, rgba(37, 99, 235, 0.55), rgba(37, 99, 235, 0));
 }
 
+/* The client's logo is white-and-glow artwork: on a light page it needs a
+   dark plate under it or the wordmark disappears. */
+.logo-plate {
+  background: rgb(var(--logo-plate));
+  border-radius: 18px;
+  padding: 10px 14px;
+  display: inline-block;
+  line-height: 0;
+}
+
 input[type='date'],
 input[type='time'] {
   color-scheme: light;
@@ -42,4 +121,49 @@ input[type='time'] {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Status chips: one definition per theme, so the light theme keeps contrast */
+[data-theme='dark'] .chip-new { background: rgb(14 165 233 / 0.15); color: rgb(125 211 252); border-color: rgb(14 165 233 / 0.35); }
+[data-theme='dark'] .chip-contacted { background: rgb(245 158 11 / 0.15); color: rgb(252 211 77); border-color: rgb(245 158 11 / 0.35); }
+[data-theme='dark'] .chip-interested { background: rgb(139 92 246 / 0.15); color: rgb(196 181 253); border-color: rgb(139 92 246 / 0.35); }
+[data-theme='dark'] .chip-won { background: rgb(16 185 129 / 0.15); color: rgb(110 231 183); border-color: rgb(16 185 129 / 0.35); }
+[data-theme='dark'] .chip-lost { background: rgb(100 116 139 / 0.15); color: rgb(148 163 184); border-color: rgb(100 116 139 / 0.35); }
+
+[data-theme='light'] .chip-new { background: rgb(224 242 254); color: rgb(3 105 161); border-color: rgb(186 230 253); }
+[data-theme='light'] .chip-contacted { background: rgb(254 243 199); color: rgb(146 64 14); border-color: rgb(253 230 138); }
+[data-theme='light'] .chip-interested { background: rgb(237 233 254); color: rgb(91 33 182); border-color: rgb(221 214 254); }
+[data-theme='light'] .chip-won { background: rgb(209 250 229); color: rgb(4 120 87); border-color: rgb(167 243 208); }
+[data-theme='light'] .chip-lost { background: rgb(241 245 249); color: rgb(71 85 105); border-color: rgb(226 232 240); }
+
+[data-theme='light'] .card-shadow { box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12); }
+
+/* Decoration per theme: the glow and streaks belong to the dark design,
+   so on light they fade back instead of washing the page out. */
+.decor-glow {
+  background: radial-gradient(120% 60% at 50% -10%, rgba(37, 99, 235, 0.22), transparent 60%);
+}
+[data-theme='light'] .decor-glow {
+  background: radial-gradient(120% 60% at 50% -10%, rgba(37, 99, 235, 0.1), transparent 60%);
+}
+[data-theme='light'] .streak,
+[data-theme='light'] .streak-soft {
+  opacity: 0.35;
+}
+[data-theme='light'] .bg-hex {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='96' viewBox='0 0 56 96'%3E%3Cg fill='none' stroke='rgb(203,214,232)' stroke-width='1' stroke-opacity='0.9'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16z'/%3E%3Cpath d='M28 64v32M0 48l-28 16M56 48l28 16'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Inputs: the light theme needs a visible edge on a white card, the dark one doesn't. */
+.field-box {
+  background: rgb(var(--field));
+  border: 1px solid rgb(var(--field-line) / 0.55);
+}
+[data-theme='light'] .field-box {
+  border-color: rgb(var(--field-line));
+}
+
+/* nothing hides under the home bar on a notched phone */
+body {
+  padding-bottom: env(safe-area-inset-bottom);
 }

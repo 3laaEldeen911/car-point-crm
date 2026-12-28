@@ -4,22 +4,33 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#05070e',
-        navy: '#0a1224',
-        panel: '#080e1a',
-        card: '#0a1526',
-        line: '#17233c',
+        bg: 'rgb(var(--bg) / <alpha-value>)',
+        panel: 'rgb(var(--panel) / <alpha-value>)',
+        sunken: 'rgb(var(--sunken) / <alpha-value>)',
+        raise: 'rgb(var(--raise) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
+        strong: 'rgb(var(--strong) / <alpha-value>)',
+        body: 'rgb(var(--body) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        dim: 'rgb(var(--dim) / <alpha-value>)',
+        field: 'rgb(var(--field) / <alpha-value>)',
+        fieldtext: 'rgb(var(--fieldtext) / <alpha-value>)',
+        fieldph: 'rgb(var(--fieldph) / <alpha-value>)',
+        ok: 'rgb(var(--ok) / <alpha-value>)',
+        warn: 'rgb(var(--warn) / <alpha-value>)',
+        danger: 'rgb(var(--danger) / <alpha-value>)',
         brand: {
-          DEFAULT: '#1d4ed8',
-          light: '#3b82f6',
-          deep: '#12285f'
+          DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
+          light: 'rgb(var(--brand-light) / <alpha-value>)',
+          deep: 'rgb(var(--brand-deep) / <alpha-value>)'
         }
       },
       fontFamily: {
-        ar: ['Cairo', 'Segoe UI', 'system-ui', 'sans-serif']
+        ar: ['Cairo', 'Segoe UI', 'system-ui', 'sans-serif'],
+        en: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif']
       },
       boxShadow: {
-        glow: '0 10px 40px -12px rgba(37, 99, 235, 0.55)'
+        glow: '0 10px 40px -12px rgba(37, 99, 235, 0.45)'
       }
     }
   },

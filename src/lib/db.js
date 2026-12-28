@@ -4,22 +4,32 @@ import { createClient } from '@supabase/supabase-js'
   One data layer for both modes.
 
   - Live: VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY are set at build time
-    (see .env.example). Everything goes to Supabase and the dashboard sits
-    behind Supabase Auth.
-  - Demo: no keys yet, so leads live in this browser's localStorage and the
-    login accepts any email/password. Same functions, same shapes, so the
-    dashboard code never branches.
+    (see .env.example). Everything goes to Supabase, and the dashboard sits
+    behind Google sign-in plus the team_members table.
+  - Demo: no keys yet, so leads and team live in this browser's localStorage
+    and the dashboard opens as a labelled preview. Same functions, same
+    shapes, so the dashboard code never branches.
 
   Only the anon key is ever used here. It is public by design: row level
-  security in supabase/schema.sql is what keeps leads readable only by a
-  signed-in user.
+  security in supabase/schema.sql is what keeps leads readable only by an
+  active member of the team.
 */
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 export const isLive = Boolean(url && anonKey)
-export const supabase = isLive ? createClient(url, anonKey) : null
+export const supabase = isLive
+  ? createClient(url, anonKey, {
+      auth: {
+        // PKCE keeps the OAuth callback in the query string, so the hash
+        // router (#/dashboard) is never overwritten by the token.
+        flowType: 'pkce',
+        detectSessionInUrl: true,
+        persistSession: true
+      }
+    })
+  : null
 
 const LEADS_KEY = 'carpoint.leads.v1'
 const SESSION_KEY = 'carpoint.session.v1'
@@ -32,6 +42,9 @@ function iso(offsetDays) {
   return d.toISOString().slice(0, 10)
 }
 
+// Sample leads for demo mode. Everything here is an obvious placeholder on
+// purpose: no real-looking names or dialable numbers, so nobody mistakes the
+// demo for real customers or calls one of them.
 function demoSeed() {
   const now = Date.now()
   const at = (minsAgo) => new Date(now - minsAgo * 60000).toISOString()
@@ -39,12 +52,12 @@ function demoSeed() {
     {
       id: 'demo-1',
       created_at: at(35),
-      name: 'علي أبو غريبة',
-      phone: '01222212102',
-      car: 'كيا سول موديل 2017',
+      name: 'عميل تجريبي 1',
+      phone: '01000000000',
+      car: 'عربية تجريبية 1',
       appointment_date: iso(2),
       appointment_time: '22:00',
-      notes: 'عايز يشوف العربية قبل ما يقرر، ومحتاج يعرف القسط.',
+      notes: 'ملاحظات تجريبية.',
       status: 'new',
       source: 'facebook',
       agent_note: ''
@@ -52,51 +65,51 @@ function demoSeed() {
     {
       id: 'demo-2',
       created_at: at(180),
-      name: 'محمود السيد',
-      phone: '01012345678',
-      car: 'تويوتا كورولا 2020',
+      name: 'عميل تجريبي 2',
+      phone: '01000000000',
+      car: 'عربية تجريبية 2',
       appointment_date: iso(1),
       appointment_time: '18:30',
-      notes: 'بيدفع كاش.',
+      notes: 'ملاحظات تجريبية.',
       status: 'contacted',
       source: 'facebook',
-      agent_note: 'اتكلمت معاه، جاي بكرة الساعة ٦ ونص.'
+      agent_note: 'ملاحظة تجريبية.'
     },
     {
       id: 'demo-3',
       created_at: at(60 * 26),
-      name: 'هبة عبد الرحمن',
-      phone: '01198765432',
-      car: 'هيونداي إلنترا 2019',
+      name: 'عميل تجريبي 3',
+      phone: '01000000000',
+      car: 'عربية تجريبية 3',
       appointment_date: iso(3),
       appointment_time: '12:00',
       notes: '',
       status: 'interested',
       source: 'facebook',
-      agent_note: 'محتاجة تمويل بنكي، هبعتلها العروض.'
+      agent_note: 'ملاحظة تجريبية.'
     },
     {
       id: 'demo-4',
       created_at: at(60 * 50),
-      name: 'كريم فتحي',
-      phone: '01555667788',
-      car: 'شيفروليه أوبترا 2018',
+      name: 'عميل تجريبي 4',
+      phone: '01000000000',
+      car: 'عربية تجريبية 4',
       appointment_date: iso(-2),
       appointment_time: '16:00',
-      notes: 'بيسأل عن الضمان.',
+      notes: 'ملاحظات تجريبية.',
       status: 'won',
       source: 'facebook',
-      agent_note: 'خلصنا الحجز، استلم يوم الأحد.'
+      agent_note: 'ملاحظة تجريبية.'
     },
     {
       id: 'demo-5',
       created_at: at(60 * 74),
-      name: 'سارة منصور',
-      phone: '01234567890',
-      car: 'نيسان صني 2021',
+      name: 'عميل تجريبي 5',
+      phone: '01000000000',
+      car: 'عربية تجريبية 5',
       appointment_date: '',
       appointment_time: '',
-      notes: 'بتسأل على المتاح بس.',
+      notes: 'ملاحظات تجريبية.',
       status: 'lost',
       source: 'facebook',
       agent_note: ''
@@ -190,14 +203,45 @@ export async function deleteLead(id) {
 
 /* ---------------------------------- auth ---------------------------------- */
 
-export async function signIn(email, password) {
-  if (isLive) {
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) throw new Error(error.message)
-    return
-  }
-  if (!email || !password) throw new Error('اكتب الإيميل والباسورد')
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ email, at: Date.now() }))
+/*
+  Sign-in is Google only. Whether a signed-in person may see anything is
+  decided by the team_members table in supabase/schema.sql, not by the UI:
+  row level security refuses every lead read unless the caller has an active
+  row there. The screens below only mirror that decision.
+
+  Without Supabase keys the site is a demo: it keeps everything in this
+  browser and the dashboard is a labelled preview. No real data, no real
+  accounts.
+*/
+
+export const DEMO_PROFILE = {
+  email: 'owner@example.com',
+  full_name: 'Demo owner',
+  role: 'admin',
+  status: 'active'
+}
+
+const AFTER_LOGIN_KEY = 'carpoint.afterLogin'
+
+export async function signInWithGoogle() {
+  if (!isLive) throw new Error('not-configured')
+  sessionStorage.setItem(AFTER_LOGIN_KEY, '#/dashboard')
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      // must be listed under Authentication -> URL Configuration -> Redirect URLs
+      redirectTo: window.location.origin + window.location.pathname,
+      queryParams: { prompt: 'select_account' }
+    }
+  })
+  if (error) throw new Error(error.message)
+}
+
+// In demo mode there is nothing to authenticate against, so this is an
+// explicitly labelled preview entry, not a login.
+export async function signInDemo() {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ email: DEMO_PROFILE.email, demo: true, at: Date.now() }))
+  return DEMO_PROFILE
 }
 
 export async function signOut() {
@@ -208,22 +252,151 @@ export async function signOut() {
   localStorage.removeItem(SESSION_KEY)
 }
 
-export async function getSession() {
-  if (isLive) {
-    const { data } = await supabase.auth.getSession()
-    return data.session
+// The Google redirect lands on the bare page URL, so the route we wanted
+// before leaving is remembered and restored here.
+export function takeAfterLogin() {
+  const v = sessionStorage.getItem(AFTER_LOGIN_KEY)
+  if (v) sessionStorage.removeItem(AFTER_LOGIN_KEY)
+  return v
+}
+
+/*
+  Who is signed in, and are they allowed in?
+
+  Returns null when nobody is signed in, otherwise
+  { session, profile, error } where profile is { email, full_name, role, status }
+  or null when the person has no team row. sync_team_member() is the one place
+  that links an invited email to the Google account that just signed in.
+*/
+export async function getMe() {
+  if (!isLive) {
+    let s = null
+    try {
+      s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')
+    } catch (e) {
+      s = null
+    }
+    if (!s) return null
+    return { session: s, profile: DEMO_PROFILE, error: '' }
   }
-  try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')
-  } catch (e) {
-    return null
+
+  const {
+    data: { session }
+  } = await supabase.auth.getSession()
+  if (!session) return null
+
+  const { data, error } = await supabase.rpc('sync_team_member')
+  if (error) return { session, profile: null, error: error.message }
+
+  const row = Array.isArray(data) ? data[0] : data
+  if (!row) return { session, profile: null, error: '' }
+
+  return {
+    session,
+    profile: {
+      email: row.email,
+      full_name: row.full_name || session.user?.user_metadata?.full_name || '',
+      role: row.role,
+      status: row.status
+    },
+    error: ''
   }
 }
 
-export function friendlyAuthError(message) {
+/* ---------------------------------- team ---------------------------------- */
+
+// Who has access. Admins only: the database refuses the read for everyone else.
+const TEAM_KEY = 'carpoint.team.v1'
+
+function demoTeamSeed() {
+  const now = Date.now()
+  const at = (minsAgo) => new Date(now - minsAgo * 60000).toISOString()
+  return [
+    { id: 'tm-1', email: 'owner@example.com', full_name: 'صاحب المعرض (تجريبي)', role: 'admin', status: 'active', created_at: at(60 * 24 * 30) },
+    { id: 'tm-2', email: 'member@example.com', full_name: 'موظف تجريبي 1', role: 'member', status: 'active', created_at: at(60 * 24 * 9) },
+    { id: 'tm-3', email: 'newperson@example.com', full_name: '', role: 'member', status: 'invited', created_at: at(60 * 20) },
+    { id: 'tm-4', email: 'pending@example.com', full_name: 'موظف تجريبي 2', role: 'member', status: 'pending', created_at: at(60 * 2) }
+  ]
+}
+
+function readTeam() {
+  try {
+    const raw = localStorage.getItem(TEAM_KEY)
+    if (raw) return JSON.parse(raw)
+  } catch (e) {
+    /* ignore corrupt storage and reseed */
+  }
+  const seed = demoTeamSeed()
+  localStorage.setItem(TEAM_KEY, JSON.stringify(seed))
+  return seed
+}
+
+function writeTeam(rows) {
+  localStorage.setItem(TEAM_KEY, JSON.stringify(rows))
+}
+
+export async function listTeam() {
+  if (isLive) {
+    const { data, error } = await supabase
+      .from('team_members')
+      .select('id, email, full_name, role, status, created_at')
+      .order('created_at', { ascending: true })
+    if (error) throw new Error(error.message)
+    return data || []
+  }
+  return readTeam()
+}
+
+export async function inviteMember(email, role) {
+  const clean = {
+    email: String(email || '').trim().toLowerCase(),
+    role: role === 'admin' ? 'admin' : 'member',
+    status: 'invited'
+  }
+  if (isLive) {
+    const { error } = await supabase.from('team_members').insert(clean)
+    if (error) throw new Error(error.message)
+    return
+  }
+  const rows = readTeam()
+  if (rows.some((r) => String(r.email).toLowerCase() === clean.email)) throw new Error('duplicate')
+  rows.push({ id: 'tm-' + Date.now(), full_name: '', created_at: new Date().toISOString(), ...clean })
+  writeTeam(rows)
+}
+
+export async function updateMember(id, patch) {
+  if (isLive) {
+    const { error } = await supabase.from('team_members').update(patch).eq('id', id)
+    if (error) throw new Error(error.message)
+    return
+  }
+  const rows = readTeam()
+  const i = rows.findIndex((r) => r.id === id)
+  if (i === -1) return
+  rows[i] = { ...rows[i], ...patch }
+  writeTeam(rows)
+}
+
+export async function removeMember(id) {
+  if (isLive) {
+    const { error } = await supabase.from('team_members').delete().eq('id', id)
+    if (error) throw new Error(error.message)
+    return
+  }
+  writeTeam(readTeam().filter((r) => r.id !== id))
+}
+
+export function friendlyAuthError(message, t) {
   const m = String(message || '')
-  if (/invalid login credentials/i.test(m)) return 'الإيميل أو الباسورد غلط'
-  if (/email not confirmed/i.test(m)) return 'الإيميل مش متأكد. أكّده من إيميلك الأول.'
-  if (/rate limit|too many/i.test(m)) return 'محاولات كتير، استنى دقيقة وجرب تاني.'
-  return m || 'حصلت مشكلة، جرب تاني'
+  const tr = typeof t === 'function' ? t : (k) => k
+  if (m === 'missing-fields') return tr('auth.missing')
+  if (m === 'not-configured') return tr('login.notConfigured')
+  if (m === 'duplicate') return tr('team.duplicate')
+  if (/access_denied|user cancelled/i.test(m)) return tr('auth.cancelled')
+  if (/invalid login credentials/i.test(m)) return tr('auth.invalid')
+  if (/email not confirmed/i.test(m)) return tr('auth.unconfirmed')
+  if (/signups not allowed|signup.*disabled/i.test(m)) return tr('auth.signupOff')
+  if (/provider is not enabled|unsupported provider|missing oauth secret/i.test(m)) return tr('login.providerOff')
+  if (/rate limit|too many/i.test(m)) return tr('auth.rate')
+  return m || tr('auth.generic')
 }

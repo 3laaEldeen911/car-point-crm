@@ -1,91 +1,111 @@
 import { useState } from 'react'
-import { signIn, isLive, friendlyAuthError } from '../lib/db'
-import { IconArrowStart } from '../components/Icons'
+import { signInWithGoogle, signInDemo, isLive, friendlyAuthError } from '../lib/db'
+import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
+import PrefsToggles from '../components/PrefsToggles'
+
+// Google's mark, in its own colours. The button stays white in both themes.
+function GoogleMark({ className = '' }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+      <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4H24v7.6h12.1c-.2 2-1.6 5-4.5 7l-.1.4 6.5 5 .4.1c4.1-3.8 6.6-9.4 6.6-16.1Z" />
+      <path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-6.9-5.4c-1.9 1.3-4.4 2.2-7.6 2.2-5.7 0-10.5-3.8-12.2-9l-.4.1-6.7 5.2-.1.4C8.2 41 15.5 46 24 46Z" />
+      <path fill="#FBBC05" d="M11.8 28.5A14 14 0 0 1 11 24c0-1.6.3-3.1.8-4.5l-.1-.4-6.8-5.3-.2.2A22 22 0 0 0 2 24c0 3.6.9 7 2.5 10l7.3-5.5Z" />
+      <path fill="#EA4335" d="M24 10.4c4 0 6.7 1.7 8.3 3.2l6-5.9C34.8 4.3 29.9 2 24 2 15.5 2 8.2 7 4.5 14.1l7.3 5.4C13.5 14.2 18.3 10.4 24 10.4Z" />
+    </svg>
+  )
+}
 
 export default function Login({ onDone }) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const { t } = usePrefs()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [demoBusy, setDemoBusy] = useState(false)
 
-  async function submit(e) {
-    e.preventDefault()
+  async function withGoogle() {
     setError('')
     setBusy(true)
     try {
-      await signIn(email.trim(), password)
-      onDone()
+      await signInWithGoogle()
+      // the browser leaves for Google here; nothing after this runs
     } catch (err) {
-      setError(friendlyAuthError(err.message))
-    } finally {
+      setError(friendlyAuthError(err.message, t))
       setBusy(false)
     }
   }
 
+  async function withDemo() {
+    setError('')
+    setDemoBusy(true)
+    try {
+      await signInDemo()
+      onDone()
+    } catch (err) {
+      setError(friendlyAuthError(err.message, t))
+      setDemoBusy(false)
+    }
+  }
+
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink px-4 py-10">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-4 py-10">
       <div className="pointer-events-none absolute inset-0 bg-hex opacity-30" />
-      <div className="streak-soft left-1/2 top-0 h-72 w-[520px] -translate-x-1/2" />
+      <div className="streak-soft start-1/2 top-0 h-72 w-[520px] -translate-x-1/2" />
 
       <div className="relative w-full max-w-sm">
+        <div className="mb-4 flex justify-end">
+          <PrefsToggles />
+        </div>
+
         <div className="mb-6 text-center">
           <Logo className="mx-auto w-48" />
         </div>
 
-        <form onSubmit={submit} className="rounded-3xl border border-line bg-panel/90 p-5 shadow-2xl backdrop-blur">
-          <h1 className="text-center text-lg font-extrabold text-white">لوحة التحكم</h1>
-          <p className="mt-1 text-center text-[13px] text-slate-400">ادخل ببيانات حسابك عشان تشوف العملاء</p>
+        <div className="card-shadow rounded-3xl border border-line bg-panel p-5">
+          <h1 className="text-center text-lg font-extrabold text-strong">{t('login.title')}</h1>
+          <p className="mt-1 text-center text-[13px] text-muted">{t('login.subtitle')}</p>
 
-          <label className="mt-5 block text-[13px] font-semibold text-slate-300">الإيميل</label>
-          <input
-            type="email"
-            dir="ltr"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 h-11 w-full rounded-lg border border-transparent bg-[#eef2f7] px-3 text-[15px] font-semibold text-[#0b1220] focus:border-brand-light focus:outline-none focus:ring-2 focus:ring-brand-light/40"
-            placeholder="you@example.com"
-            autoComplete="username"
-            required
-          />
+          <button
+            type="button"
+            onClick={withGoogle}
+            disabled={busy || !isLive}
+            className="mt-5 flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-white text-[15px] font-bold text-[#1f1f1f] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <GoogleMark className="h-5 w-5" />
+            {busy ? t('login.googleBusy') : t('login.google')}
+          </button>
 
-          <label className="mt-3 block text-[13px] font-semibold text-slate-300">الباسورد</label>
-          <input
-            type="password"
-            dir="ltr"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 h-11 w-full rounded-lg border border-transparent bg-[#eef2f7] px-3 text-[15px] font-semibold text-[#0b1220] focus:border-brand-light focus:outline-none focus:ring-2 focus:ring-brand-light/40"
-            placeholder="••••••••"
-            autoComplete="current-password"
-            required
-          />
+          {!isLive ? (
+            <p className="mt-2 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-center text-[12px] leading-6 text-warn">
+              {t('login.notConfigured')}
+            </p>
+          ) : null}
 
           {error ? (
-            <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-center text-[13px] font-semibold text-rose-300">
+            <p className="mt-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-center text-[13px] font-semibold text-danger">
               {error}
             </p>
           ) : null}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#2563eb] to-[#1d4ed8] font-extrabold text-white shadow-glow active:scale-[0.99] disabled:opacity-60"
-          >
-            {busy ? 'بيدخل…' : 'دخول'}
-            <IconArrowStart className="h-5 w-5" />
-          </button>
+          <p className="mt-3 text-center text-[12px] leading-6 text-muted">{t('login.inviteOnly')}</p>
 
           {!isLive ? (
-            <p className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-center text-[12px] leading-6 text-amber-200">
-              نسخة تجريبية: البيانات محفوظة على الجهاز ده بس، والدخول بأي إيميل وباسورد.
-            </p>
+            <div className="mt-4 border-t border-line pt-4">
+              <button
+                type="button"
+                onClick={withDemo}
+                disabled={demoBusy}
+                className="flex h-11 w-full items-center justify-center rounded-xl border border-brand-light/50 bg-brand/10 text-[14px] font-bold text-strong disabled:opacity-60"
+              >
+                {t('login.demoEnter')}
+              </button>
+              <p className="mt-2 text-center text-[11px] leading-5 text-dim">{t('login.demoNote')}</p>
+            </div>
           ) : null}
 
-          <a href="#/" className="mt-4 block text-center text-[13px] text-slate-400 underline-offset-4 hover:text-white hover:underline">
-            رجوع لفورم العملاء
+          <a href="#/" className="mt-4 block text-center text-[13px] text-muted underline-offset-4 hover:text-strong hover:underline">
+            {t('login.back')}
           </a>
-        </form>
+        </div>
       </div>
     </div>
   )
