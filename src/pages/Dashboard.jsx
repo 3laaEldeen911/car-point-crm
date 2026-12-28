@@ -222,7 +222,7 @@ export default function Dashboard({ me, onLogout }) {
       const rows = await listLeads()
       setLeads(rows)
     } catch (err) {
-      setError(err.message || t('dash.loadError'))
+      setError(/fetch|network|load failed/i.test(String(err && err.message)) ? t('dash.loadError') : err.message || t('dash.loadError'))
     } finally {
       setLoading(false)
     }
@@ -492,6 +492,20 @@ export default function Dashboard({ me, onLogout }) {
             <span className="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-brand-light" />
           </div>
         ) : visible.length === 0 ? (
+          error ? (
+            <div className="card-shadow rounded-2xl border border-danger/30 bg-panel px-4 py-12 text-center">
+              <p className="text-[15px] font-bold text-danger">{t('dash.loadError')}</p>
+              <p className="mt-1 text-[13px] leading-6 text-muted">{t('dash.loadErrorBody')}</p>
+              <button
+                type="button"
+                onClick={load}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-[13px] font-bold text-white"
+              >
+                <IconRefresh className="h-4 w-4" />
+                {t('dash.retry')}
+              </button>
+            </div>
+          ) : (
           <div className="card-shadow rounded-2xl border border-line bg-panel px-4 py-14 text-center">
             <p className="text-[15px] font-bold text-strong">
               {leads.length === 0 ? t('dash.emptyTitle') : t('dash.emptyFilterTitle')}
@@ -510,6 +524,7 @@ export default function Dashboard({ me, onLogout }) {
               </button>
             ) : null}
           </div>
+          )
         ) : (
           <div className="space-y-2 pb-6">
             {visible.map((lead) => (
