@@ -133,7 +133,9 @@ export default function LeadForm() {
     } catch (err) {
       submittingRef.current = false
       setState('idle')
-      setErrors({ form: t('form.errForm') })
+      const m = String((err && err.message) || '')
+      const tooLong = /too long|value too long|check constraint|22001|23514/i.test(m)
+      setErrors({ form: tooLong ? t('form.errLong') : t('form.errForm') })
     }
   }
 
@@ -220,6 +222,7 @@ export default function LeadForm() {
                 placeholder={t('form.namePh')}
                 autoComplete="name"
                 inputMode="text"
+                maxLength={80}
               />
             </Row>
 
@@ -231,13 +234,14 @@ export default function LeadForm() {
                 placeholder={t('form.phonePh')}
                 autoComplete="tel"
                 inputMode="tel"
+                maxLength={14}
                 dir="ltr"
                 style={{ textAlign: dir === 'rtl' ? 'right' : 'left' }}
               />
             </Row>
 
             <Row icon={<IconCar className="h-5 w-5" />} label={t('form.car')} error={errors.car}>
-              <input className={inputCls} value={form.car} onChange={set('car')} placeholder={t('form.carPh')} />
+              <input className={inputCls} value={form.car} onChange={set('car')} placeholder={t('form.carPh')} maxLength={120} />
             </Row>
 
             <div className="rounded-xl border border-line bg-sunken p-2.5">
@@ -280,6 +284,7 @@ export default function LeadForm() {
                 value={form.notes}
                 onChange={set('notes')}
                 placeholder={t('form.notesPh')}
+                maxLength={1000}
               />
             </Row>
 

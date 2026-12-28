@@ -29,6 +29,7 @@ const dict = {
     'form.errName': 'اكتب اسمك بالكامل',
     'form.errPhone': 'الرقم لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015',
     'form.errForm': 'مش قادرين نسجل الطلب دلوقتي. جرب تاني، أو كلمنا على واتساب.',
+    'form.errLong': 'فيه خانة أطول من المسموح. قصّرها شوية وجرب تاني.',
 
     'login.title': 'لوحة التحكم',
     'login.subtitle': 'دخول لصاحب المعرض والفريق المسموح له بس',
@@ -177,6 +178,7 @@ const dict = {
     'form.errName': 'Please write your full name',
     'form.errPhone': 'The number must be 11 digits and start with 010, 011, 012 or 015',
     'form.errForm': 'We could not save your request right now. Please try again.',
+    'form.errLong': 'One of the fields is longer than allowed. Shorten it and try again.',
 
     'login.title': 'Dashboard',
     'login.subtitle': 'For the shop owner and the team he allows in',
