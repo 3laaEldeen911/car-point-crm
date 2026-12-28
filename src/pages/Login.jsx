@@ -124,8 +124,6 @@ export default function Login({ onDone }) {
             </p>
           ) : null}
 
-          <p className="mt-3 text-center text-[12px] leading-6 text-muted">{t('login.inviteOnly')}</p>
-
           {isLive && !usePassword ? (
             <button
               type="button"
