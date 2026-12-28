@@ -6,7 +6,7 @@ import logo from '../assets/logo.webp'
 export default function Logo({ className = '', alt = 'CAR POINT — Automotive Store' }) {
   return (
     <span className="logo-plate">
-      <img src={logo} alt={alt} className={className} />
+      <img src={logo} alt={alt} width="448" height="279" decoding="async" className={className} />
     </span>
   )
 }

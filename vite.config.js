@@ -9,7 +9,8 @@ export default defineConfig({
   build: {
     outDir: 'docs',
     emptyOutDir: true,
-    // The logo is small enough to inline, so the deploy stays three text files.
-    assetsInlineLimit: 200 * 1024
+    // Keep images as separate files: inlined base64 cannot be cached and it
+    // rides inside the JavaScript that has to parse before anything paints.
+    assetsInlineLimit: 4096
   }
 })

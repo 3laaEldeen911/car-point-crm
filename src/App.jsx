@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import LeadForm from './pages/LeadForm'
 import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
 import NoAccess from './pages/NoAccess'
-import SetPassword from './pages/SetPassword'
+
+// The customer form is the page every visitor gets, so the dashboard and its
+// code stay in separate chunks that the form never pays for.
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const SetPassword = lazy(() => import('./pages/SetPassword'))
 import { getMe, supabase, takeAfterLogin } from './lib/db'
 import { PrefsContext, applyPrefs, readPrefs, writePrefs } from './lib/prefs'
 import { makeT } from './lib/i18n'
@@ -102,5 +105,9 @@ export default function App() {
     screen = <LeadForm />
   }
 
-  return <PrefsContext.Provider value={ctx}>{screen}</PrefsContext.Provider>
+  return (
+    <PrefsContext.Provider value={ctx}>
+      <Suspense fallback={<Splash />}>{screen}</Suspense>
+    </PrefsContext.Provider>
+  )
 }
