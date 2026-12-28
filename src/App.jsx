@@ -65,6 +65,13 @@ export default function App() {
     if (needsAuth) refresh()
   }, [needsAuth, refresh])
 
+  // The dashboard is its own chunk so the form never downloads it. Start it
+  // as soon as the route is the dashboard, in parallel with the sign-in check,
+  // instead of after it.
+  useEffect(() => {
+    if (route === '/dashboard') import('./pages/Dashboard')
+  }, [route])
+
   // The Google redirect lands on the bare page URL, so the route the person
   // wanted before signing in is restored here.
   useEffect(() => {

@@ -218,11 +218,13 @@ export default function Dashboard({ me, onLogout }) {
   const [toast, setToast] = useState('')
   const [pwOpen, setPwOpen] = useState(false)
 
-  const load = useCallback(async () => {
+  // fresh: true when the person pressed refresh, so the list is fetched again
+  // rather than reusing the one the sign-in check already started.
+  const load = useCallback(async (fresh = false) => {
     setLoading(true)
     setError('')
     try {
-      const rows = await listLeads()
+      const rows = await listLeads({ fresh })
       setLeads(rows)
     } catch (err) {
       setError(/fetch|network|load failed/i.test(String(err && err.message)) ? t('dash.loadError') : err.message || t('dash.loadError'))
@@ -402,7 +404,7 @@ export default function Dashboard({ me, onLogout }) {
               </button>
               <button
                 type="button"
-                onClick={load}
+                onClick={() => load(true)}
                 title={t('dash.refresh')}
                 className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body"
               >

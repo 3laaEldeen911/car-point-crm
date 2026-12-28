@@ -153,6 +153,7 @@ export async function submitLead(lead) {
   if (isLive) {
     const { error } = await supabase.from('leads').insert(payload)
     if (error) throw new Error(error.message)
+    forgetLeads()
     return
   }
 
@@ -167,22 +168,60 @@ export async function submitLead(lead) {
   writeLeads(leads)
 }
 
-export async function listLeads() {
-  if (isLive) {
-    const { data, error } = await supabase
-      .from('leads')
-      .select('*')
-      .order('created_at', { ascending: false })
-    if (error) throw new Error(error.message)
-    return data || []
+/*
+  The lead list, asked for once at a time.
+
+  The dashboard asks for it as soon as it opens, and the sign-in check already
+  started the same request while it was waiting on the profile (see checkMe),
+  so both share one query instead of sending two. A result is reused for a few
+  seconds; ask for { fresh: true } to reload on purpose, as the refresh button
+  does.
+*/
+const LEADS_TTL_MS = 5000
+let leadsCall = null // { at, promise, settled }
+
+export function forgetLeads() {
+  leadsCall = null
+}
+
+function fetchLeads() {
+  return supabase
+    .from('leads')
+    .select('*')
+    .order('created_at', { ascending: false })
+}
+
+export function listLeads({ fresh = false } = {}) {
+  if (!isLive) return Promise.resolve(readLeads().sort((a, b) => (a.created_at < b.created_at ? 1 : -1)))
+
+  const now = Date.now()
+  const running = leadsCall && !leadsCall.settled
+  if (!running && (fresh || !leadsCall || now - leadsCall.at > LEADS_TTL_MS)) {
+    const record = { at: now, settled: false }
+    record.promise = (async () => {
+      const { data, error } = await fetchLeads()
+      if (error) throw new Error(error.message)
+      return data || []
+    })().finally(() => {
+      record.settled = true
+    })
+    leadsCall = record
   }
-  return readLeads().sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+  return leadsCall.promise
+}
+
+// Start the list while something else is in flight; failures surface to
+// whoever asks for it next.
+export function warmLeads() {
+  if (!isLive) return
+  listLeads().catch(() => {})
 }
 
 export async function updateLead(id, patch) {
   if (isLive) {
     const { error } = await supabase.from('leads').update(patch).eq('id', id)
     if (error) throw new Error(error.message)
+    forgetLeads()
     return
   }
   const leads = readLeads()
@@ -196,6 +235,7 @@ export async function deleteLead(id) {
   if (isLive) {
     const { error } = await supabase.from('leads').delete().eq('id', id)
     if (error) throw new Error(error.message)
+    forgetLeads()
     return
   }
   writeLeads(readLeads().filter((l) => l.id !== id))
@@ -294,6 +334,11 @@ async function checkMe() {
     data: { session }
   } = await supabase.auth.getSession()
   if (!session) return null
+
+  // The dashboard asks for the leads next. Start that query now, while the
+  // profile check below is in flight: they are independent, and on a phone
+  // these two round trips are what the screen waits on.
+  warmLeads()
 
   const { data, error } = await supabase.rpc('sync_team_member')
   if (error) return { session, profile: null, error: error.message }
