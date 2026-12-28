@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { signInWithGoogle, signInWithPassword, signInDemo, isLive, friendlyAuthError } from '../lib/db'
+import { signInWithGoogle, signInWithPassword, signInDemo, isLive, friendlyAuthError, requestPasswordReset } from '../lib/db'
 import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
 import PrefsToggles from '../components/PrefsToggles'
@@ -24,6 +24,7 @@ export default function Login({ onDone }) {
   const [usePassword, setUsePassword] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [forgotNote, setForgotNote] = useState('')
 
   async function withGoogle() {
     setError('')
@@ -44,6 +45,26 @@ export default function Login({ onDone }) {
     try {
       await signInWithPassword(email, password)
       onDone()
+    } catch (err) {
+      setError(friendlyAuthError(err.message, t))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // He sets his own password: this only asks Supabase to send the link, and
+  // the site never learns what he chooses.
+  async function forgot() {
+    setError('')
+    setForgotNote('')
+    if (!email.trim()) {
+      setError(t('login.forgotNeedEmail'))
+      return
+    }
+    setBusy(true)
+    try {
+      await requestPasswordReset(email)
+      setForgotNote(t('login.forgotSent'))
     } catch (err) {
       setError(friendlyAuthError(err.message, t))
     } finally {
@@ -146,7 +167,20 @@ export default function Login({ onDone }) {
               </button>
               <button
                 type="button"
-                onClick={() => { setUsePassword(false); setError('') }}
+                onClick={forgot}
+                disabled={busy}
+                className="mt-2 w-full text-center text-[12.5px] font-semibold text-brand-light underline-offset-4 hover:underline disabled:opacity-60"
+              >
+                {t('login.forgot')}
+              </button>
+              {forgotNote ? (
+                <p className="mt-2 rounded-lg border border-line bg-raise px-3 py-2 text-center text-[12px] leading-5 text-body">
+                  {forgotNote}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => { setUsePassword(false); setError(''); setForgotNote('') }}
                 className="mt-2 w-full text-center text-[12px] text-muted underline-offset-4 hover:underline"
               >
                 {t('login.useGoogle')}

@@ -409,3 +409,76 @@ export function friendlyAuthError(message, t) {
   if (/rate limit|too many/i.test(m)) return tr('auth.rate')
   return m || tr('auth.generic')
 }
+
+/* ------------------------------- password -------------------------------- */
+
+/*
+  The owner sets his own password. Nobody on the build side ever sees it:
+  either he asks for a reset email, or he opens a one-time recovery link we
+  hand over. Both land on #/set-password, which calls updateUser with what he
+  types.
+
+  The link carries either a token_hash (our email template points straight at
+  the site, so the link works in any browser) or the tokens themselves in the
+  fragment (Supabase's own verify endpoint redirects that way).
+*/
+export function recoveryParams() {
+  const search = new URLSearchParams(window.location.search)
+  const hashRaw = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : ''
+  const frag = new URLSearchParams(hashRaw)
+  const at = window.location.hash.match(/[#&]access_token=([^&]+)/)
+  const rt = window.location.hash.match(/[#&]refresh_token=([^&]+)/)
+  return {
+    tokenHash: search.get('token_hash') || frag.get('token_hash'),
+    type: search.get('type') || frag.get('type'),
+    accessToken: at ? decodeURIComponent(at[1]) : null,
+    refreshToken: rt ? decodeURIComponent(rt[1]) : null,
+    wantsReset: search.get('recovery') === '1' || search.get('type') === 'recovery'
+  }
+}
+
+export async function consumeRecoveryLink() {
+  if (!isLive) return { state: 'none' }
+  const p = recoveryParams()
+  if (p.tokenHash && p.type === 'recovery') {
+    const { error } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: p.tokenHash })
+    if (error) return { state: 'expired', error: error.message }
+    cleanUrl()
+    return { state: 'ready' }
+  }
+  if (p.accessToken && p.refreshToken) {
+    const { error } = await supabase.auth.setSession({
+      access_token: p.accessToken,
+      refresh_token: p.refreshToken
+    })
+    if (error) return { state: 'expired', error: error.message }
+    cleanUrl()
+    return { state: 'ready' }
+  }
+  const {
+    data: { session }
+  } = await supabase.auth.getSession()
+  if (session) return { state: 'ready' }
+  return { state: 'expired' }
+}
+
+// Keep the token out of the address bar and out of history once it is spent.
+function cleanUrl() {
+  window.history.replaceState(null, '', window.location.pathname + '#/set-password')
+}
+
+export async function requestPasswordReset(email) {
+  if (!isLive) throw new Error('not-configured')
+  if (!email) throw new Error('missing-fields')
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: window.location.origin + window.location.pathname
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function setNewPassword(password) {
+  if (!isLive) throw new Error('not-configured')
+  if (!password || password.length < 8) throw new Error('password-too-short')
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) throw new Error(error.message)
+}

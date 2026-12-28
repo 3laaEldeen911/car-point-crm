@@ -184,3 +184,12 @@ export function IconDownload(p) {
     </svg>
   )
 }
+
+export function IconKey(p) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <circle cx="8" cy="12" r="3.6" />
+      <path d="M11.6 12H21M17.4 12v3.2M20 12v2.2" />
+    </svg>
+  )
+}

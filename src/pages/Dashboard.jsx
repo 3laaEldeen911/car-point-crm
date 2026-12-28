@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listLeads, updateLead, deleteLead, isLive, signOut } from '../lib/db'
 import Team from './Team'
+import SetPassword from './SetPassword'
 import { STATUSES, statusInfo, telHref, whatsappHref, formatWhen, formatRowWhen, timeAgo, normalizePhone } from '../lib/format'
 import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
@@ -18,7 +19,8 @@ import {
   IconClose,
   IconUsers,
   IconBack,
-  IconDownload
+  IconDownload,
+  IconKey
 } from '../components/Icons'
 
 function StatChip({ active, label, count, dot, onClick }) {
@@ -214,6 +216,7 @@ export default function Dashboard({ me, onLogout }) {
   const [sheet, setSheet] = useState(null)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState('')
+  const [pwOpen, setPwOpen] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -407,6 +410,14 @@ export default function Dashboard({ me, onLogout }) {
               </button>
             </>
           ) : null}
+          <button
+            type="button"
+            onClick={() => setPwOpen(true)}
+            title={t('acct.change')}
+            className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body"
+          >
+            <IconKey className="h-4 w-4" />
+          </button>
           <button
             type="button"
             onClick={logout}

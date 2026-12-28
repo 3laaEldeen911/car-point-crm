@@ -3,6 +3,7 @@ import LeadForm from './pages/LeadForm'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import NoAccess from './pages/NoAccess'
+import SetPassword from './pages/SetPassword'
 import { getMe, supabase, takeAfterLogin } from './lib/db'
 import { PrefsContext, applyPrefs, readPrefs, writePrefs } from './lib/prefs'
 import { makeT } from './lib/i18n'
@@ -73,8 +74,18 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [refresh])
 
+  // A recovery link arrives as ?token_hash=... on the bare URL, so the router
+  // has to be pointed at the set-password screen before it reads the hash.
+  useEffect(() => {
+    if (window.location.search.includes('token_hash=') && !window.location.hash) {
+      window.location.hash = '#/set-password'
+    }
+  }, [])
+
   let screen
-  if (route === '/dashboard' || route === '/login') {
+  if (route === '/set-password') {
+    screen = <SetPassword mode="recovery" />
+  } else if (route === '/dashboard' || route === '/login') {
     if (me === undefined) screen = <Splash />
     else if (!me) screen = <Login onDone={refresh} />
     else if (me.profile?.status === 'active') screen = <Dashboard me={me.profile} onLogout={() => setMe(null)} />
