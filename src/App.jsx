@@ -7,7 +7,7 @@ import NoAccess from './pages/NoAccess'
 // code stay in separate chunks that the form never pays for.
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const SetPassword = lazy(() => import('./pages/SetPassword'))
-import { forgetMe, getMe, supabase, takeAfterLogin } from './lib/db'
+import { client, forgetMe, getMe, takeAfterLogin } from './lib/db'
 import { PrefsContext, applyPrefs, readPrefs, writePrefs } from './lib/prefs'
 import { makeT } from './lib/i18n'
 
@@ -79,19 +79,30 @@ export default function App() {
     if (after && !window.location.hash) window.location.hash = after
   }, [])
 
-  // Sign-in from another tab, the OAuth callback, or a token refresh.
+  // Sign-in from another tab, the OAuth callback, or a token refresh. Only on
+  // the screens that sign people in: the customer form never loads supabase-js
+  // at all, so its first paint does not wait for it.
   useEffect(() => {
-    if (!supabase) return
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      // INITIAL_SESSION replays the session the mount check is already
-      // fetching, and a token refresh does not change who the person is:
-      // both would only repeat the same request.
-      if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return
-      forgetMe()
-      refresh(true)
+    if (!needsAuth) return
+    let subscription = null
+    let alive = true
+    client().then((supabase) => {
+      if (!supabase || !alive) return
+      const { data } = supabase.auth.onAuthStateChange((event) => {
+        // INITIAL_SESSION replays the session the mount check is already
+        // fetching, and a token refresh does not change who the person is:
+        // both would only repeat the same request.
+        if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return
+        forgetMe()
+        refresh(true)
+      })
+      subscription = data.subscription
     })
-    return () => data.subscription.unsubscribe()
-  }, [refresh])
+    return () => {
+      alive = false
+      if (subscription) subscription.unsubscribe()
+    }
+  }, [needsAuth, refresh])
 
   // A recovery link lands on the bare URL, either with ?token_hash=... (our
   // template) or with the session tokens in the fragment (Supabase's own

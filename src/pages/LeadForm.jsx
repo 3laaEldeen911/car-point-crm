@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { submitLead } from '../lib/db'
+import { client, submitLead } from '../lib/db'
 import { isValidEgyptPhone, normalizePhone, formatWhenShort, formatDateNumeric, formatTime } from '../lib/format'
 import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
@@ -97,6 +97,14 @@ export default function LeadForm() {
   const submittingRef = useRef(false) // guards against a double tap creating two leads
   const [sent, setSent] = useState(null)
   const [trap, setTrap] = useState('')
+  const warmedRef = useRef(false)
+
+  // Runs once, on the first tap into any field.
+  function warm() {
+    if (warmedRef.current) return
+    warmedRef.current = true
+    client()
+  }
 
   const set = (k) => (e) => {
     const v = e.target.value
@@ -224,7 +232,14 @@ export default function LeadForm() {
             </button>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="card-shadow space-y-3 rounded-3xl border border-line bg-panel p-3.5">
+          <form
+            onSubmit={onSubmit}
+            /* supabase-js is not needed until the form is sent. Start it when
+               the person first touches the form, so pressing send does not
+               wait for the download on a phone. */
+            onFocusCapture={warm}
+            className="card-shadow space-y-3 rounded-3xl border border-line bg-panel p-3.5"
+          >
             <Row icon={<IconUser className="h-5 w-5" />} label={t('form.name')} error={errors.name}>
               <input
                 className={inputCls}

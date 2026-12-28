@@ -1,5 +1,3 @@
-import { createClient } from '@supabase/supabase-js'
-
 /*
   One data layer for both modes.
 
@@ -19,17 +17,32 @@ const url = import.meta.env.VITE_SUPABASE_URL
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 export const isLive = Boolean(url && anonKey)
-export const supabase = isLive
-  ? createClient(url, anonKey, {
-      auth: {
-        // PKCE keeps the OAuth callback in the query string, so the hash
-        // router (#/dashboard) is never overwritten by the token.
-        flowType: 'pkce',
-        detectSessionInUrl: true,
-        persistSession: true
-      }
-    })
-  : null
+
+/*
+  supabase-js is about 40 KB of the bundle, and the customer form needs none of
+  it until someone presses send. It is imported the first time anything asks
+  for the client, then shared, so the form loads without it and the dashboard
+  still gets one client.
+*/
+let clientPromise = null
+
+export function client() {
+  if (!isLive) return Promise.resolve(null)
+  if (!clientPromise) {
+    clientPromise = import('@supabase/supabase-js').then(({ createClient }) =>
+      createClient(url, anonKey, {
+        auth: {
+          // PKCE keeps the OAuth callback in the query string, so the hash
+          // router (#/dashboard) is never overwritten by the token.
+          flowType: 'pkce',
+          detectSessionInUrl: true,
+          persistSession: true
+        }
+      })
+    )
+  }
+  return clientPromise
+}
 
 const LEADS_KEY = 'carpoint.leads.v1'
 const SESSION_KEY = 'carpoint.session.v1'
@@ -148,6 +161,7 @@ function clean(lead) {
 }
 
 export async function submitLead(lead) {
+  const supabase = await client()
   const payload = clean(lead)
 
   if (isLive) {
@@ -184,13 +198,6 @@ export function forgetLeads() {
   leadsCall = null
 }
 
-function fetchLeads() {
-  return supabase
-    .from('leads')
-    .select('*')
-    .order('created_at', { ascending: false })
-}
-
 export function listLeads({ fresh = false } = {}) {
   if (!isLive) return Promise.resolve(readLeads().sort((a, b) => (a.created_at < b.created_at ? 1 : -1)))
 
@@ -199,7 +206,11 @@ export function listLeads({ fresh = false } = {}) {
   if (!running && (fresh || !leadsCall || now - leadsCall.at > LEADS_TTL_MS)) {
     const record = { at: now, settled: false }
     record.promise = (async () => {
-      const { data, error } = await fetchLeads()
+      const supabase = await client()
+      const { data, error } = await supabase
+        .from('leads')
+        .select('*')
+        .order('created_at', { ascending: false })
       if (error) throw new Error(error.message)
       return data || []
     })().finally(() => {
@@ -218,6 +229,7 @@ export function warmLeads() {
 }
 
 export async function updateLead(id, patch) {
+  const supabase = await client()
   if (isLive) {
     const { error } = await supabase.from('leads').update(patch).eq('id', id)
     if (error) throw new Error(error.message)
@@ -232,6 +244,7 @@ export async function updateLead(id, patch) {
 }
 
 export async function deleteLead(id) {
+  const supabase = await client()
   if (isLive) {
     const { error } = await supabase.from('leads').delete().eq('id', id)
     if (error) throw new Error(error.message)
@@ -264,6 +277,7 @@ export const DEMO_PROFILE = {
 const AFTER_LOGIN_KEY = 'carpoint.afterLogin'
 
 export async function signInWithGoogle() {
+  const supabase = await client()
   if (!isLive) throw new Error('not-configured')
   sessionStorage.setItem(AFTER_LOGIN_KEY, '#/dashboard')
   const { error } = await supabase.auth.signInWithOAuth({
@@ -280,6 +294,7 @@ export async function signInWithGoogle() {
 // Interim email + password sign-in, until Google is switched on. The account
 // is created by the admin, never by public sign-up.
 export async function signInWithPassword(email, password) {
+  const supabase = await client()
   if (!isLive) throw new Error('not-configured')
   if (!email || !password) throw new Error('missing-fields')
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
@@ -294,6 +309,7 @@ export async function signInDemo() {
 }
 
 export async function signOut() {
+  const supabase = await client()
   forgetMe()
   if (isLive) {
     await supabase.auth.signOut()
@@ -319,6 +335,7 @@ export function takeAfterLogin() {
   that links an invited email to the Google account that just signed in.
 */
 async function checkMe() {
+  const supabase = await client()
   if (!isLive) {
     let s = null
     try {
@@ -421,6 +438,7 @@ function writeTeam(rows) {
 }
 
 export async function listTeam() {
+  const supabase = await client()
   if (isLive) {
     const { data, error } = await supabase
       .from('team_members')
@@ -433,6 +451,7 @@ export async function listTeam() {
 }
 
 export async function inviteMember(email, role) {
+  const supabase = await client()
   const clean = {
     email: String(email || '').trim().toLowerCase(),
     role: role === 'admin' ? 'admin' : 'member',
@@ -450,6 +469,7 @@ export async function inviteMember(email, role) {
 }
 
 export async function updateMember(id, patch) {
+  const supabase = await client()
   if (isLive) {
     const { error } = await supabase.from('team_members').update(patch).eq('id', id)
     if (error) throw new Error(error.message)
@@ -463,6 +483,7 @@ export async function updateMember(id, patch) {
 }
 
 export async function removeMember(id) {
+  const supabase = await client()
   if (isLive) {
     const { error } = await supabase.from('team_members').delete().eq('id', id)
     if (error) throw new Error(error.message)
@@ -517,6 +538,7 @@ export function recoveryParams() {
 }
 
 export async function consumeRecoveryLink() {
+  const supabase = await client()
   if (!isLive) return { state: 'none' }
   const p = recoveryParams()
   if (p.tokenHash && p.type === 'recovery') {
@@ -548,6 +570,7 @@ function cleanUrl() {
 }
 
 export async function requestPasswordReset(email) {
+  const supabase = await client()
   if (!isLive) throw new Error('not-configured')
   if (!email) throw new Error('missing-fields')
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
@@ -557,6 +580,7 @@ export async function requestPasswordReset(email) {
 }
 
 export async function setNewPassword(password) {
+  const supabase = await client()
   if (!isLive) throw new Error('not-configured')
   if (!password || password.length < 8) throw new Error('password-too-short')
   const { error } = await supabase.auth.updateUser({ password })
