@@ -214,7 +214,11 @@ alter table public.team_members enable row level security;
 -- table privileges: anon can only submit a lead, and sees no team at all
 revoke all on public.leads from anon;
 grant insert on public.leads to anon;
-grant select, insert, update, delete on public.leads to authenticated;
+grant select, insert, delete on public.leads to authenticated;
+-- UPDATE is granted per column, not on the whole table: the team may move a
+-- lead along and write its internal note, and nothing else. A customer's name,
+-- phone, car and appointment are their words, not the team's to rewrite.
+grant update (status, agent_note) on public.leads to authenticated;
 
 revoke all on public.team_members from anon;
 grant select, insert, update, delete on public.team_members to authenticated;
@@ -225,6 +229,16 @@ create policy "public can submit a lead"
   on public.leads
   for insert
   to anon
+  with check (status = 'new');
+
+-- The form is public, so it also has to work for someone who is signed in:
+-- the owner testing his own form, a team member, or a customer who signed in
+-- earlier in the same browser. Same rule as above, no more.
+drop policy if exists "signed-in visitors can submit a lead" on public.leads;
+create policy "signed-in visitors can submit a lead"
+  on public.leads
+  for insert
+  to authenticated
   with check (status = 'new');
 
 -- leads: staff only
