@@ -132,6 +132,8 @@ const dict = {
     'dash.overdue': 'فات',
     'dash.waGreeting': 'أهلاً {name}، أنا من CAR POINT بخصوص العربية.',
     'dash.team': 'الفريق',
+    'dash.export': 'تصدير CSV',
+    'dash.exported': 'اتصدّر',
     'dash.admin': 'مدير',
     'dash.member': 'موظف',
 
@@ -278,6 +280,8 @@ const dict = {
     'dash.overdue': 'overdue',
     'dash.waGreeting': 'Hi {name}, this is CAR POINT about the car.',
     'dash.team': 'Team',
+    'dash.export': 'Export CSV',
+    'dash.exported': 'Exported',
     'dash.admin': 'Admin',
     'dash.member': 'Member',
 

@@ -17,7 +17,8 @@ import {
   IconTrash,
   IconClose,
   IconUsers,
-  IconBack
+  IconBack,
+  IconDownload
 } from '../components/Icons'
 
 function StatChip({ active, label, count, dot, onClick }) {
@@ -316,6 +317,24 @@ export default function Dashboard({ me, onLogout }) {
     }
   }
 
+  // CSV of exactly what is on screen, with a BOM so Excel opens Arabic correctly.
+  function exportCsv() {
+    const head = ['name', 'phone', 'car', 'appointment_date', 'appointment_time', 'status', 'notes', 'agent_note', 'created_at']
+    const cell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'
+    const lines = [head.join(',')]
+    visible.forEach((l) => lines.push(head.map((k) => cell(l[k])).join(',')))
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'carpoint-leads-' + new Date().toISOString().slice(0, 10) + '.csv'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setToast(t('dash.exported'))
+  }
+
   async function logout() {
     await signOut()
     onLogout()
@@ -362,6 +381,14 @@ export default function Dashboard({ me, onLogout }) {
           ) : null}
           {view === 'leads' ? (
             <>
+              <button
+                type="button"
+                onClick={exportCsv}
+                title={t('dash.export')}
+                className="hidden h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body sm:grid"
+              >
+                <IconDownload className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 onClick={copyFormLink}
@@ -415,6 +442,15 @@ export default function Dashboard({ me, onLogout }) {
               onClick={() => setFilter(s.key)}
             />
           ))}
+          <button
+            type="button"
+            onClick={exportCsv}
+            title={t('dash.export')}
+            className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-[13px] font-bold text-body"
+          >
+            <IconDownload className="h-4 w-4" />
+            <span className="sm:hidden">{t('dash.export')}</span>
+          </button>
         </div>
 
         <div className="mb-3 flex gap-2">
