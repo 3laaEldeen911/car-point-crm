@@ -11,7 +11,8 @@ import {
   IconCalendar,
   IconNote,
   IconCheck,
-  IconArrowStart
+  IconArrowStart,
+  IconLock
 } from '../components/Icons'
 
 const inputCls =
@@ -152,8 +153,18 @@ export default function LeadForm() {
       <Backdrop />
 
       <div className="relative mx-auto w-full max-w-md px-4 pb-10 pt-4">
-        <div className="mb-2 flex justify-end">
+        <div className="mb-2 flex items-center justify-end gap-2">
           <PrefsToggles />
+          {/* Quiet way through to the dashboard: an icon, not a signpost for
+              customers reading this page. */}
+          <a
+            href="#/dashboard"
+            aria-label={t('dash.title')}
+            title={t('dash.title')}
+            className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-dim transition hover:border-brand-light/60 hover:text-strong"
+          >
+            <IconLock className="h-4 w-4" />
+          </a>
         </div>
 
         <header className="mb-5 text-center">
