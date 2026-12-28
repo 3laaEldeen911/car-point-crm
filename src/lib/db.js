@@ -426,8 +426,11 @@ export function recoveryParams() {
   const search = new URLSearchParams(window.location.search)
   const hashRaw = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : ''
   const frag = new URLSearchParams(hashRaw)
-  const at = window.location.hash.match(/[#&]access_token=([^&]+)/)
-  const rt = window.location.hash.match(/[#&]refresh_token=([^&]+)/)
+  // The router rewrites the hash to reach this screen, so the tokens are read
+  // from the copy stashed before that happened.
+  const stashed = sessionStorage.getItem('carpoint.recovery') || window.location.hash
+  const at = stashed.match(/[#&]?access_token=([^&]+)/)
+  const rt = stashed.match(/[#&]?refresh_token=([^&]+)/)
   return {
     tokenHash: search.get('token_hash') || frag.get('token_hash'),
     type: search.get('type') || frag.get('type'),
@@ -464,6 +467,7 @@ export async function consumeRecoveryLink() {
 
 // Keep the token out of the address bar and out of history once it is spent.
 function cleanUrl() {
+  sessionStorage.removeItem('carpoint.recovery')
   window.history.replaceState(null, '', window.location.pathname + '#/set-password')
 }
 

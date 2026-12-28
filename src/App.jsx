@@ -74,10 +74,18 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [refresh])
 
-  // A recovery link arrives as ?token_hash=... on the bare URL, so the router
-  // has to be pointed at the set-password screen before it reads the hash.
+  // A recovery link lands on the bare URL, either with ?token_hash=... (our
+  // template) or with the session tokens in the fragment (Supabase's own
+  // verify endpoint). The router has to be pointed at the set-password screen,
+  // and the tokens kept somewhere the hash rewrite cannot eat them.
   useEffect(() => {
-    if (window.location.search.includes('token_hash=') && !window.location.hash) {
+    const hash = window.location.hash
+    if (/[#&]access_token=/.test(hash)) {
+      sessionStorage.setItem('carpoint.recovery', hash.replace(/^#/, ''))
+    }
+    const recovering =
+      window.location.search.includes('token_hash=') || /[#&]access_token=/.test(hash) || /[#&]type=recovery/.test(hash)
+    if (recovering && !hash.startsWith('#/set-password')) {
       window.location.hash = '#/set-password'
     }
   }, [])
