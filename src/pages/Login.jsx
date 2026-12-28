@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { signInWithGoogle, signInDemo, isLive, friendlyAuthError } from '../lib/db'
+import { signInWithGoogle, signInWithPassword, signInDemo, isLive, friendlyAuthError } from '../lib/db'
 import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
 import PrefsToggles from '../components/PrefsToggles'
@@ -21,6 +21,9 @@ export default function Login({ onDone }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [demoBusy, setDemoBusy] = useState(false)
+  const [usePassword, setUsePassword] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
 
   async function withGoogle() {
     setError('')
@@ -30,6 +33,20 @@ export default function Login({ onDone }) {
       // the browser leaves for Google here; nothing after this runs
     } catch (err) {
       setError(friendlyAuthError(err.message, t))
+      setBusy(false)
+    }
+  }
+
+  async function withPassword(e) {
+    e.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await signInWithPassword(email, password)
+      onDone()
+    } catch (err) {
+      setError(friendlyAuthError(err.message, t))
+    } finally {
       setBusy(false)
     }
   }
@@ -87,6 +104,55 @@ export default function Login({ onDone }) {
           ) : null}
 
           <p className="mt-3 text-center text-[12px] leading-6 text-muted">{t('login.inviteOnly')}</p>
+
+          {isLive && !usePassword ? (
+            <button
+              type="button"
+              onClick={() => { setUsePassword(true); setError('') }}
+              className="mt-3 w-full text-center text-[12.5px] font-semibold text-brand-light underline-offset-4 hover:underline"
+            >
+              {t('login.usePassword')}
+            </button>
+          ) : null}
+
+          {isLive && usePassword ? (
+            <form onSubmit={withPassword} className="mt-3 border-t border-line pt-3">
+              <label className="block text-[12px] font-semibold text-body">{t('login.email')}</label>
+              <input
+                type="email"
+                dir="ltr"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                required
+                className="field-box mt-1 h-11 w-full rounded-lg px-3 text-[14px] font-semibold text-fieldtext focus:border-brand-light focus:outline-none"
+              />
+              <label className="mt-2 block text-[12px] font-semibold text-body">{t('login.password')}</label>
+              <input
+                type="password"
+                dir="ltr"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+                className="field-box mt-1 h-11 w-full rounded-lg px-3 text-[14px] font-semibold text-fieldtext focus:border-brand-light focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-gradient-to-b from-brand-light to-brand text-[14px] font-extrabold text-white disabled:opacity-60"
+              >
+                {busy ? t('login.busy') : t('login.submit')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setUsePassword(false); setError('') }}
+                className="mt-2 w-full text-center text-[12px] text-muted underline-offset-4 hover:underline"
+              >
+                {t('login.useGoogle')}
+              </button>
+            </form>
+          ) : null}
 
           {!isLive ? (
             <div className="mt-4 border-t border-line pt-4">

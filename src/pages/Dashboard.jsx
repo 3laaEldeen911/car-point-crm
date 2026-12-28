@@ -43,7 +43,7 @@ function StatChip({ active, label, count, dot, onClick }) {
 // Long mixed Arabic/Latin text clips badly under CSS ellipsis: the cut can land
 // inside a Latin run and the line reads backwards. Trim at a word boundary
 // first, in the text's own direction, and let CSS only be the safety net.
-function shorten(text, max = 20) {
+function shorten(text, max = 15) {
   const t = String(text || '').trim()
   if (t.length <= max) return t
   const cut = t.slice(0, max)
@@ -62,17 +62,19 @@ function LeadRow({ lead, onOpen, busy, canDelete }) {
       <button
         type="button"
         onClick={() => onOpen(lead)}
-        className="flex min-w-0 flex-1 items-center gap-2 text-start"
+        className="min-w-0 flex-1 text-start"
       >
-        <span className={`h-8 w-1 shrink-0 rounded-full ${s.dot}`} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-bold leading-6 text-strong" dir="auto">{lead.name}</span>
-          <span className="flex min-w-0 items-center gap-1 text-[11.5px] leading-5 text-muted">
-            {lead.car ? <span className="truncate" dir="auto">{shorten(lead.car)}</span> : null}
-            {lead.car && when ? <span className="shrink-0">·</span> : null}
-            {when ? <span className="shrink-0" dir="auto">{when}</span> : null}
-            {!lead.car && !when ? <span className="truncate">{t('dash.noMeta')}</span> : null}
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-[15px] font-bold leading-6 text-strong" dir="auto">{lead.name}</span>
+          <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold leading-4 ${s.chip}`}>
+            {t('status.' + s.key)}
           </span>
+        </span>
+        <span className="flex min-w-0 items-center gap-1 text-[11.5px] leading-5 text-muted">
+          {lead.car ? <span className="truncate" dir="auto">{shorten(lead.car)}</span> : null}
+          {lead.car && when ? <span className="shrink-0">·</span> : null}
+          {when ? <span className="shrink-0" dir="auto">{when}</span> : null}
+          {!lead.car && !when ? <span className="truncate">{t('dash.noMeta')}</span> : null}
         </span>
       </button>
 

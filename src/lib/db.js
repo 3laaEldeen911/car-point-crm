@@ -237,6 +237,15 @@ export async function signInWithGoogle() {
   if (error) throw new Error(error.message)
 }
 
+// Interim email + password sign-in, until Google is switched on. The account
+// is created by the admin, never by public sign-up.
+export async function signInWithPassword(email, password) {
+  if (!isLive) throw new Error('not-configured')
+  if (!email || !password) throw new Error('missing-fields')
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+  if (error) throw new Error(error.message)
+}
+
 // In demo mode there is nothing to authenticate against, so this is an
 // explicitly labelled preview entry, not a login.
 export async function signInDemo() {
