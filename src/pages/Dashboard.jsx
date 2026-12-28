@@ -375,7 +375,7 @@ export default function Dashboard({ me, onLogout }) {
   return (
     <div className="min-h-screen bg-bg pb-16">
       <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center gap-1.5 px-3.5 py-3">
           {view === 'team' ? (
             <button
               type="button"
@@ -399,10 +399,13 @@ export default function Dashboard({ me, onLogout }) {
             ) : null}
           </div>
           <PrefsToggles />
-          {isAdmin ? (
+          {/* On the team screen the back arrow already returns to the leads, so
+              the toggle is not drawn twice: that is what keeps the longer team
+              title whole on a 360 screen. */}
+          {isAdmin && view !== 'team' ? (
             <button
               type="button"
-              onClick={() => setView(view === 'team' ? 'leads' : 'team')}
+              onClick={() => setView('team')}
               title={t('dash.team')}
               className={`grid h-11 w-11 place-items-center rounded-xl border text-body ${
                 view === 'team' ? 'border-brand-light/60 bg-brand/15 text-strong' : 'border-line bg-panel'
