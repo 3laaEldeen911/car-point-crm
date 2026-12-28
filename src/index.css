@@ -186,3 +186,13 @@ input[type='time'] {
 body {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* The dashboard filter row scrolls sideways on a phone; this fade sits on the
+   edge the content disappears under, so it reads as scrollable rather than cut
+   off. The direction follows the page: left in Arabic, right in English. */
+.chip-fade {
+  background: linear-gradient(to left, rgb(var(--bg)) 0%, rgb(var(--bg) / 0.92) 38%, rgb(var(--bg) / 0) 100%);
+}
+[dir='rtl'] .chip-fade {
+  background: linear-gradient(to right, rgb(var(--bg)) 0%, rgb(var(--bg) / 0.92) 38%, rgb(var(--bg) / 0) 100%);
+}

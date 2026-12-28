@@ -20,7 +20,8 @@ import {
   IconUsers,
   IconBack,
   IconDownload,
-  IconKey
+  IconKey,
+  IconMore
 } from '../components/Icons'
 
 function StatChip({ active, label, count, dot, onClick }) {
@@ -39,6 +40,21 @@ function StatChip({ active, label, count, dot, onClick }) {
       <span className={`rounded-md px-1.5 py-0.5 text-[11px] ${active ? 'bg-brand/20 text-strong' : 'bg-raise text-muted'}`}>
         {count}
       </span>
+    </button>
+  )
+}
+
+// One row in the header's overflow menu.
+function MenuRow({ icon, label, onClick }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 border-b border-line/60 px-3.5 py-3 text-start text-[13.5px] font-bold text-body last:border-b-0 active:bg-raise"
+    >
+      <span className="text-muted">{icon}</span>
+      {label}
     </button>
   )
 }
@@ -217,9 +233,20 @@ export default function Dashboard({ me, onLogout }) {
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState('')
   const [pwOpen, setPwOpen] = useState(false)
+  const [menu, setMenu] = useState(false)
 
   // fresh: true when the person pressed refresh, so the list is fetched again
   // rather than reusing the one the sign-in check already started.
+  // The header menu closes on Escape as well as on a tap outside.
+  useEffect(() => {
+    if (!menu) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMenu(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menu])
+
   const load = useCallback(async (fresh = false) => {
     setLoading(true)
     setError('')
@@ -384,50 +411,76 @@ export default function Dashboard({ me, onLogout }) {
               <IconUsers className="h-4 w-4" />
             </button>
           ) : null}
-          {view === 'leads' ? (
-            <>
-              <button
-                type="button"
-                onClick={exportCsv}
-                title={t('dash.export')}
-                className="hidden h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body sm:grid"
-              >
-                <IconDownload className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={copyFormLink}
-                title={t('dash.copyLink')}
-                className="hidden h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body sm:grid"
-              >
-                <IconLink className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => load(true)}
-                title={t('dash.refresh')}
-                className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body"
-              >
-                <IconRefresh className="h-4 w-4" />
-              </button>
-            </>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setPwOpen(true)}
-            title={t('acct.change')}
-            className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body"
-          >
-            <IconKey className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={logout}
-            title={t('dash.logout')}
-            className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body"
-          >
-            <IconLogout className="h-4 w-4" />
-          </button>
+          {/* Everything secondary lives behind this button, so the title
+              keeps its room at 360 and the header stays on one row. */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMenu((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              title={t('dash.more')}
+              aria-label={t('dash.more')}
+              className={`grid h-11 w-11 place-items-center rounded-xl border text-body ${
+                menu ? 'border-brand-light/60 bg-brand/15 text-strong' : 'border-line bg-panel'
+              }`}
+            >
+              <IconMore className="h-5 w-5" />
+            </button>
+
+            {menu ? (
+              <>
+                <button
+                  type="button"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  onClick={() => setMenu(false)}
+                  className="fixed inset-0 z-30 cursor-default"
+                />
+                <div
+                  role="menu"
+                  className="card-shadow absolute end-0 top-[52px] z-40 w-56 overflow-hidden rounded-2xl border border-line bg-panel"
+                >
+                  {view === 'leads' ? (
+                    <>
+                      <MenuRow
+                        icon={<IconLink className="h-4 w-4" />}
+                        label={t('dash.copyLink')}
+                        onClick={() => {
+                          setMenu(false)
+                          copyFormLink()
+                        }}
+                      />
+                      <MenuRow
+                        icon={<IconRefresh className="h-4 w-4" />}
+                        label={t('dash.refresh')}
+                        onClick={() => {
+                          setMenu(false)
+                          load(true)
+                        }}
+                      />
+                    </>
+                  ) : null}
+                  <MenuRow
+                    icon={<IconKey className="h-4 w-4" />}
+                    label={t('acct.change')}
+                    onClick={() => {
+                      setMenu(false)
+                      setPwOpen(true)
+                    }}
+                  />
+                  <MenuRow
+                    icon={<IconLogout className="h-4 w-4" />}
+                    label={t('dash.logout')}
+                    onClick={() => {
+                      setMenu(false)
+                      logout()
+                    }}
+                  />
+                </div>
+              </>
+            ) : null}
+          </div>
         </div>
       </header>
 
@@ -443,7 +496,8 @@ export default function Dashboard({ me, onLogout }) {
         ) : null}
 
         <div className="sticky top-[60px] z-10 -mx-4 mb-2 bg-bg/95 px-4 pb-2 pt-2 backdrop-blur">
-        <div className="-mx-4 mb-2 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="relative -mx-4 mb-2">
+        <div className="flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <StatChip active={filter === 'all'} label={t('status.all')} count={counts.all} onClick={() => setFilter('all')} />
           {STATUSES.map((s) => (
             <StatChip
@@ -464,6 +518,9 @@ export default function Dashboard({ me, onLogout }) {
             <IconDownload className="h-4 w-4" />
             <span className="sm:hidden">{t('dash.export')}</span>
           </button>
+        </div>
+        {/* The row scrolls sideways; the fade is what says so. */}
+        <div className="chip-fade pointer-events-none absolute inset-y-0 end-0 w-12" />
         </div>
 
         <div className="mb-3 flex gap-2">
