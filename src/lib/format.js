@@ -84,13 +84,13 @@ export function timeAgo(iso, lang = 'ar') {
   if (!iso) return ''
   const diff = Date.now() - new Date(iso).getTime()
   const min = Math.round(diff / 60000)
-  if (min < 1) return lang === 'en' ? 'just now' : 'دلوقتي'
-  if (min < 60) return lang === 'en' ? `${min} min ago` : `من ${min} دقيقة`
+  if (min < 1) return lang === 'en' ? 'just now' : 'الآن'
+  if (min < 60) return lang === 'en' ? `${min} min ago` : `قبل ${min} دقيقة`
   const hr = Math.round(min / 60)
-  if (hr < 24) return lang === 'en' ? `${hr}h ago` : `من ${hr} ساعة`
+  if (hr < 24) return lang === 'en' ? `${hr}h ago` : `قبل ${hr} ساعة`
   const day = Math.round(hr / 24)
-  if (day === 1) return lang === 'en' ? 'yesterday' : 'امبارح'
-  if (day < 30) return lang === 'en' ? `${day} days ago` : `من ${day} يوم`
+  if (day === 1) return lang === 'en' ? 'yesterday' : 'أمس'
+  if (day < 30) return lang === 'en' ? `${day} days ago` : `قبل ${day} يوم`
   return new Intl.DateTimeFormat(loc(lang), { day: 'numeric', month: 'short' }).format(new Date(iso))
 }
 
