@@ -562,6 +562,17 @@ export default function Dashboard({ me, onLogout }) {
         />
       ) : null}
 
+      {pwOpen ? (
+        <div
+          className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-3 sm:items-center"
+          onClick={() => setPwOpen(false)}
+        >
+          <div className="w-full max-w-[400px]" onClick={(e) => e.stopPropagation()}>
+            <SetPassword mode="change" inline onDone={() => setPwOpen(false)} />
+          </div>
+        </div>
+      ) : null}
+
       {toast ? (
         <div className="fixed start-1/2 z-30 -translate-x-1/2 rounded-xl border border-line bg-panel px-4 py-2 text-[13px] font-bold text-strong shadow-xl"
           style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
