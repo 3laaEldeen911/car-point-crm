@@ -3,7 +3,7 @@ import { signOut } from '../lib/db'
 import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
 import PrefsToggles from '../components/PrefsToggles'
-import { IconShield, IconLogout } from '../components/Icons'
+import { IconShield, IconLogout, IconBack } from '../components/Icons'
 
 // Shown to anyone who signed in with Google but is not on the team list,
 // or whose access was revoked. The dashboard is not rendered at all.
@@ -33,7 +33,15 @@ export default function NoAccess({ me, onDone }) {
       <div className="pointer-events-none absolute inset-0 bg-hex opacity-30" />
 
       <div className="relative w-full max-w-sm">
-        <div className="mb-4 flex justify-end">
+        <div className="mb-4 flex items-center justify-between">
+          <a
+            href="#/"
+            aria-label={t('login.back')}
+            title={t('login.back')}
+            className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body"
+          >
+            <IconBack className="h-4 w-4 rtl:-scale-x-100" />
+          </a>
           <PrefsToggles />
         </div>
 
@@ -83,6 +91,12 @@ export default function NoAccess({ me, onDone }) {
             <IconLogout className="h-4 w-4" />
             {t('access.signout')}
           </button>
+
+          {/* Without this, a signed-in person who is not on the team has no
+              way back to the customer form except signing out. */}
+          <a href="#/" className="mt-3 block text-center text-[13px] text-muted underline-offset-4 hover:text-strong hover:underline">
+            {t('login.back')}
+          </a>
         </div>
       </div>
     </div>

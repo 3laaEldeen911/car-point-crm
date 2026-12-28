@@ -383,7 +383,7 @@ export default function Dashboard({ me, onLogout }) {
               title={t('team.back')}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-panel text-body"
             >
-              <IconBack className="h-4 w-4" />
+              <IconBack className="h-4 w-4 rtl:-scale-x-100" />
             </button>
           ) : (
             <span className="hidden sm:inline-block"><Logo className="h-8 w-auto" alt="CAR POINT" /></span>

@@ -3,6 +3,7 @@ import { signInWithGoogle, signInWithPassword, signInDemo, isLive, friendlyAuthE
 import { usePrefs } from '../lib/prefs'
 import Logo from '../components/Logo'
 import PrefsToggles from '../components/PrefsToggles'
+import { IconBack } from '../components/Icons'
 
 // Google's mark, in its own colours. The button stays white in both themes.
 function GoogleMark({ className = '' }) {
@@ -90,7 +91,18 @@ export default function Login({ onDone }) {
       <div className="streak-soft start-1/2 top-0 h-72 w-[520px] -translate-x-1/2" />
 
       <div className="relative w-full max-w-sm">
-        <div className="mb-4 flex justify-end">
+        {/* The way back to the customer form sits at the top, not only at the
+            bottom of the card: with the email form open or an error showing,
+            the bottom of the card is below the fold on a phone. */}
+        <div className="mb-4 flex items-center justify-between">
+          <a
+            href="#/"
+            aria-label={t('login.back')}
+            title={t('login.back')}
+            className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-panel text-body"
+          >
+            <IconBack className="h-4 w-4 rtl:-scale-x-100" />
+          </a>
           <PrefsToggles />
         </div>
 
