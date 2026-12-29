@@ -52,12 +52,15 @@ create trigger leads_touch_updated_at
   before update on public.leads
   for each row execute function public.touch_updated_at();
 
--- A second identical request inside a minute is dropped, not stored. The form
--- has a honeypot for bots that scrape the page, but a bot can also post to the
--- API directly; this is the cheap guard that keeps one phone from filling the
--- dashboard. It returns null, so the insert is skipped without an error and the
--- visitor still sees the thank-you screen. Two different customers with the same
--- number inside one minute is not a thing that happens.
+-- An identical request repeated inside a minute is dropped, not stored. The
+-- form has a honeypot for bots that scrape the page, but a bot can also post to
+-- the API directly; this is the cheap guard that keeps one phone from filling
+-- the dashboard. It returns null, so the insert is skipped without an error and
+-- the visitor still sees the thank-you screen.
+--
+-- Only an exact repeat is dropped: if the person sends the same number again
+-- with a corrected car, date, time or note, that is a different request and it
+-- is stored, so a quick correction never gets lost.
 create or replace function public.skip_repeat_lead()
 returns trigger
 language plpgsql
@@ -70,6 +73,11 @@ begin
       from public.leads
      where phone = new.phone
        and created_at > now() - interval '60 seconds'
+       and coalesce(name, '') = coalesce(new.name, '')
+       and coalesce(car, '') = coalesce(new.car, '')
+       and coalesce(notes, '') = coalesce(new.notes, '')
+       and coalesce(appointment_date, '0001-01-01'::date) = coalesce(new.appointment_date, '0001-01-01'::date)
+       and coalesce(appointment_time, '00:00'::time) = coalesce(new.appointment_time, '00:00'::time)
   ) then
     return null;
   end if;
