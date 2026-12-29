@@ -52,6 +52,36 @@ create trigger leads_touch_updated_at
   before update on public.leads
   for each row execute function public.touch_updated_at();
 
+-- A second identical request inside a minute is dropped, not stored. The form
+-- has a honeypot for bots that scrape the page, but a bot can also post to the
+-- API directly; this is the cheap guard that keeps one phone from filling the
+-- dashboard. It returns null, so the insert is skipped without an error and the
+-- visitor still sees the thank-you screen. Two different customers with the same
+-- number inside one minute is not a thing that happens.
+create or replace function public.skip_repeat_lead()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if exists (
+    select 1
+      from public.leads
+     where phone = new.phone
+       and created_at > now() - interval '60 seconds'
+  ) then
+    return null;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists leads_skip_repeat on public.leads;
+create trigger leads_skip_repeat
+  before insert on public.leads
+  for each row execute function public.skip_repeat_lead();
+
 -- ----------------------------------------------------------------- team ----
 -- One row per person who may open the dashboard.
 --   user_id  is filled the first time that person signs in (invited rows start empty)

@@ -340,6 +340,10 @@ export default function LeadForm() {
                 </>
               )}
             </button>
+
+            {/* What happens to what they typed, said plainly and next to the
+                button that sends it. */}
+            <p className="px-1 pt-1 text-center text-[11px] leading-5 text-dim">{t('form.privacy')}</p>
           </form>
         )}
 
